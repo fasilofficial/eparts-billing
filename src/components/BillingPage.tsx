@@ -75,7 +75,9 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
   const [orderDiscountValue, setOrderDiscountValue] = useState("0");
 
   // Payment Modal parameters
-  const [paymentMethod, setPaymentMethod] = useState<"Cash" | "Other">("Cash");
+  const [paymentMethod, setPaymentMethod] = useState<"Cash" | "UPI" | "Card" | "Credit" | "Other">(
+    "Cash",
+  );
   const [amountToCollect, setAmountToCollect] = useState("0.00");
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [notesOptional, setNotesOptional] = useState("");
@@ -229,6 +231,25 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
     setQuery("");
   };
 
+  const addCustomItem = (customName?: string) => {
+    const label = (customName ?? query).trim() || "Custom Item";
+    const customId = `custom-item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setItems((prev) => [
+      ...prev,
+      {
+        productId: customId,
+        name: label,
+        sku: "CUSTOM",
+        price: 0,
+        qty: 1,
+        taxPercent: 0,
+        discountType: "%",
+        discountValue: 0,
+        warranty: "",
+      },
+    ]);
+    setQuery("");
+  };
   const removeQty = (id: string) => {
     setItems((prev) => prev.filter((i) => i.productId !== id));
   };
@@ -265,7 +286,7 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
         branchId,
         customer: selectedCustomer?.name || "Walk-in Customer",
         customerId: selectedCustomer?.id,
-        paymentMethod: paymentMethod === "Cash" ? "Cash" : "Other",
+        paymentMethod,
         saleDate,
         dueDate: dueDate || undefined,
         notes: notes.trim() || undefined,
@@ -518,13 +539,28 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
                     </li>
                   ))}
                   {filteredProducts.length === 0 && (
-                    <li className="px-4 py-4 text-center text-sm text-muted-foreground">
-                      No matching products found.
+                    <li className="px-4 py-4 text-center text-sm text-muted-foreground space-y-2">
+                      <div>No matching products found.</div>
+                      <button
+                        type="button"
+                        onClick={() => addCustomItem(query)}
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent transition"
+                      >
+                        <Plus className="size-3.5" /> Add "{query}" as custom item
+                      </button>
                     </li>
                   )}
                 </ul>
               )}
             </div>
+            <button
+              type="button"
+              onClick={() => addCustomItem()}
+              className="rounded-md border border-border bg-card px-3 py-2 text-xs font-medium text-foreground hover:bg-accent transition shrink-0 flex items-center gap-1.5"
+              title="Add an unlisted custom item or service"
+            >
+              <Plus className="size-3.5" /> Custom item
+            </button>
             <button className="rounded-md border border-border bg-card p-2 text-foreground hover:bg-accent transition shrink-0 flex items-center justify-center">
               <QrCode className="size-4" />
             </button>
@@ -996,23 +1032,23 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
                 <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                   Payment Method *
                 </span>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["Cash", "Other"] as const).map((method) => (
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {(["Cash", "UPI", "Card", "Credit", "Other"] as const).map((method) => (
                     <div
                       key={method}
                       onClick={() => setPaymentMethod(method)}
-                      className={`relative border rounded-md p-3.5 flex flex-col items-center justify-center gap-1 cursor-pointer select-none transition ${
+                      className={`relative border rounded-md p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer select-none transition ${
                         paymentMethod === method
                           ? "border-ink bg-accent/20"
                           : "border-border bg-card hover:bg-accent"
                       }`}
                     >
-                      <Coins className="size-5 text-ink" />
-                      <span className="text-sm font-semibold text-foreground">{method}</span>
+                      <Coins className="size-4 text-ink" />
+                      <span className="text-xs font-semibold text-foreground">{method}</span>
 
                       {paymentMethod === method && (
-                        <div className="absolute top-2 right-2 bg-ink text-paper rounded-full p-0.5">
-                          <Check className="size-2.5" />
+                        <div className="absolute top-1.5 right-1.5 bg-ink text-paper rounded-full p-0.5">
+                          <Check className="size-2" />
                         </div>
                       )}
                     </div>
@@ -1037,7 +1073,7 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
                     onChange={(e) => setSelectedAccountId(e.target.value)}
                     className="w-full bg-transparent text-sm font-semibold outline-none border-none cursor-pointer py-1 text-foreground/80"
                   >
-                    {paymentMethod === "Other" && (
+                    {paymentMethod !== "Cash" && (
                       <option value="">Select Account (Optional)</option>
                     )}
                     {activeAccounts.map((a) => (
@@ -1055,8 +1091,8 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
                 </div>
               </div>
 
-              {/* Transaction Reference (Other payment type only) */}
-              {paymentMethod === "Other" && (
+              {/* Transaction Reference (Non-cash payment types) */}
+              {paymentMethod !== "Cash" && (
                 <div className="space-y-1.5">
                   <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                     Transaction Reference

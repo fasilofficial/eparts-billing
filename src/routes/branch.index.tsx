@@ -4,13 +4,16 @@ import { PageHeader, Stat } from "@/components/DashboardLayout";
 import { BranchLeaderboard } from "@/components/branch/BranchLeaderboard";
 import { ProductStockBarChart } from "@/components/charts/ProductStockBarChart";
 import { ArrowUpRight, ReceiptText } from "lucide-react";
+import { SalesPulseChart } from "@/components/charts/SalesPulseChart";
+import { DeliveryEtaWidget } from "@/components/DeliveryEtaWidget";
 
 export const Route = createFileRoute("/branch/")({ component: BranchOverview });
 
 function BranchOverview() {
-  const { session, bills, products } = useStore();
+  const { session, bills, products, repairs } = useStore();
   const myBills = bills.filter((b) => b.branchId === session?.branchId);
   const myProducts = products.filter((p) => p.branchId === session?.branchId);
+  const myRepairs = repairs.filter((r) => r.branchId === session?.branchId);
   const today = new Date().toDateString();
   const todayBills = myBills.filter((b) => new Date(b.createdAt).toDateString() === today);
   const todayRevenue = todayBills.reduce((s, b) => s + b.total, 0);
@@ -42,6 +45,13 @@ function BranchOverview() {
         <Stat label="Total revenue" value={fmtMoney(totalRevenue)} hint="All-time" />
         <Stat label="Total bills" value={String(myBills.length)} />
         <Stat label="Low stock" value={String(lowStock)} hint="≤ 5 units" />
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <SalesPulseChart bills={myBills} />
+        </div>
+        <DeliveryEtaWidget repairs={myRepairs} repairsRoute="/branch/repairs" />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">

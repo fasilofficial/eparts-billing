@@ -16,6 +16,8 @@ import {
   type RevenuePeriod,
 } from "@/lib/date-ranges";
 import { ArrowUpRight } from "lucide-react";
+import { SalesPulseChart } from "@/components/charts/SalesPulseChart";
+import { DeliveryEtaWidget } from "@/components/DeliveryEtaWidget";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminOverview,
@@ -33,7 +35,7 @@ const CHART_COLORS = [
 ];
 
 function AdminOverview() {
-  const { branches, products, bills } = useStore();
+  const { branches, products, bills, repairs } = useStore();
   const [revenuePeriod, setRevenuePeriod] = useState<RevenuePeriod>("month");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
@@ -105,6 +107,13 @@ function AdminOverview() {
         <Stat label="Bills in period" value={String(periodBills.length)} hint="Filtered" />
         <Stat label="Branches" value={String(branches.length)} hint="Active locations" />
         <Stat label="Low-stock items" value={String(lowStock)} hint="≤ 5 units" />
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <SalesPulseChart bills={bills} />
+        </div>
+        <DeliveryEtaWidget repairs={repairs} repairsRoute="/admin/repairs" />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">

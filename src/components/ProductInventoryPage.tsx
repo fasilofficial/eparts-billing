@@ -413,6 +413,10 @@ function ProductDialog({
   const [newFile, setNewFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
+  const productNameSuggestions = useMemo(
+    () => Array.from(new Set(allProducts.map((p) => p.name).filter(Boolean))).sort(),
+    [allProducts],
+  );
   const [sku, setSku] = useState(initial?.sku ?? "");
   const [barcode, setBarcode] = useState(initial?.barcode ?? "");
   const [category, setCategory] = useState(initial?.category ?? "");
@@ -589,7 +593,23 @@ function ProductDialog({
                 )}
               </div>
             </div>
-            <Field label="Product name *" value={name} onChange={setName} required />
+            <label className="grid gap-1.5">
+              <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                Product name *
+              </span>
+              <input
+                list="product-name-suggestions"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+              />
+              <datalist id="product-name-suggestions">
+                {productNameSuggestions.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+            </label>
             <Field
               label="SKU"
               value={sku}

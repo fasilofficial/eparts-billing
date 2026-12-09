@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { PageHeader } from "@/components/DashboardLayout";
-import { useStore, fmtDate, type Staff, type Repair, type RepairItem } from "@/lib/store";
+import { useStore, fmtDate, fmtMoney, type Staff, type Repair, type RepairItem } from "@/lib/store";
 import {
   Plus,
   Pencil,
@@ -491,6 +491,16 @@ export function StaffPage({ mode }: { mode: "admin" | "branch" }) {
               (w.item.status || w.repair.status) !== "Delivered" &&
               (w.item.status || w.repair.status) !== "Cancelled",
           );
+          const deliveredCount = workload.filter(
+            (w) => (w.item.status || w.repair.status) === "Delivered",
+          ).length;
+          const staffRevenue = workload.reduce(
+            (sum, w) =>
+              (w.item.status || w.repair.status) === "Cancelled"
+                ? sum
+                : sum + (w.item.serviceCost || 0) + (w.item.partsCost || 0),
+            0,
+          );
           const isExpanded = !!expandedStaff[s.id];
           const isSelected = selectedIds.includes(s.id);
 
@@ -548,19 +558,28 @@ export function StaffPage({ mode }: { mode: "admin" | "branch" }) {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-3 sm:text-right">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Active Workload
-                    </div>
-                    <div className="num text-lg font-bold">
-                      {activeWorkload.length} task{activeWorkload.length !== 1 && "s"}
-                    </div>
-                    {datePeriod !== "all" && (
-                      <div className="text-[11px] text-muted-foreground">
-                        {workload.length} total in period
+                <div className="flex shrink-0 items-center gap-4 sm:text-right">
+                  <div className="flex items-center gap-4">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Open
                       </div>
-                    )}
+                      <div className="num text-base font-bold">{activeWorkload.length}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Delivered
+                      </div>
+                      <div className="num text-base font-bold text-emerald-600">
+                        {deliveredCount}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                        Revenue
+                      </div>
+                      <div className="num text-base font-bold">{fmtMoney(staffRevenue)}</div>
+                    </div>
                   </div>
                   <div className="flex gap-1 ml-auto">
                     <button

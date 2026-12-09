@@ -15,10 +15,11 @@ import {
   RotateCcw,
   Landmark,
   ArrowLeftRight,
+  AlertTriangle,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 
-const items: NavItem[] = [
+const baseItems: NavItem[] = [
   { to: "/branch", label: "Overview", icon: LayoutDashboard },
   { to: "/branch/customers", label: "Customers", icon: Users },
   { to: "/branch/suppliers", label: "Suppliers", icon: Truck },
@@ -29,6 +30,7 @@ const items: NavItem[] = [
   { to: "/branch/expenses", label: "Expenses", icon: WalletCards },
   { to: "/branch/products", label: "Products", icon: Package },
   { to: "/branch/inventory", label: "Inventory", icon: Boxes },
+  { to: "/branch/stock-alerts", label: "Stock Alerts", icon: AlertTriangle },
   { to: "/branch/billing", label: "New bill", icon: ReceiptText },
   { to: "/branch/sale-returns", label: "Sale Returns", icon: RotateCcw },
   { to: "/branch/payment-accounts", label: "Payment Accounts", icon: Landmark },
@@ -53,8 +55,17 @@ export const Route = createFileRoute("/branch")({
 });
 
 function BranchLayout() {
-  const { session, branches } = useStore();
+  const { session, branches, products } = useStore();
   const branch = branches.find((b) => b.id === session?.branchId);
+  const alertCount = products.filter(
+    (p) =>
+      p.branchId === session?.branchId &&
+      p.type !== "Service" &&
+      p.stock <= (p.lowStockAlert ?? 5),
+  ).length;
+  const items = baseItems.map((it) =>
+    it.to === "/branch/stock-alerts" ? { ...it, badge: alertCount } : it,
+  );
   return (
     <DashboardLayout items={items} workspaceLabel="Branch" workspaceName={branch?.name ?? "Branch"}>
       <Outlet />

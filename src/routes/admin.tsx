@@ -19,9 +19,12 @@ import {
   Landmark,
   ArrowLeftRight,
   Shield,
+  AlertTriangle,
+  Settings,
 } from "lucide-react";
+import { useStore } from "@/lib/store";
 
-const items: NavItem[] = [
+const baseItems: NavItem[] = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard },
   { to: "/admin/branches", label: "Branches", icon: Building2 },
   { to: "/admin/staff", label: "Staff & Workload", icon: UserCog },
@@ -36,11 +39,13 @@ const items: NavItem[] = [
   { to: "/admin/categories", label: "Categories", icon: FolderTree },
   { to: "/admin/brands", label: "Brands", icon: BadgeCheck },
   { to: "/admin/inventory", label: "Inventory", icon: Boxes },
+  { to: "/admin/stock-alerts", label: "Stock Alerts", icon: AlertTriangle },
   { to: "/admin/billing", label: "New bill", icon: ReceiptText },
   { to: "/admin/sale-returns", label: "Sale Returns", icon: RotateCcw },
   { to: "/admin/payment-accounts", label: "Payment Accounts", icon: Landmark },
   { to: "/admin/account-transfers", label: "Transfers", icon: ArrowLeftRight },
   { to: "/admin/bills", label: "Billing & Reports", icon: Receipt },
+  { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 export const Route = createFileRoute("/admin")({
@@ -60,6 +65,13 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminLayout() {
+  const { products } = useStore();
+  const alertCount = products.filter(
+    (p) => p.type !== "Service" && p.stock <= (p.lowStockAlert ?? 5),
+  ).length;
+  const items = baseItems.map((it) =>
+    it.to === "/admin/stock-alerts" ? { ...it, badge: alertCount } : it,
+  );
   return (
     <DashboardLayout items={items} workspaceLabel="Workspace" workspaceName="Headquarters">
       <Outlet />

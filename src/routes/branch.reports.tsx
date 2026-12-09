@@ -14,18 +14,20 @@ function BranchReports() {
   const mine = bills.filter((b) => b.branchId === session?.branchId);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("all");
   const [viewing, setViewing] = useState<Bill | null>(null);
 
   const filtered = useMemo(
     () =>
       mine.filter((b) => {
+        if (paymentFilter !== "all" && (b.paymentMethod || "Cash") !== paymentFilter) return false;
         const effectiveDate = b.saleDate || b.createdAt;
         const t = new Date(effectiveDate).getTime();
         if (from && t < new Date(from).getTime()) return false;
         if (to && t >= new Date(to).getTime() + 86400000) return false;
         return true;
       }),
-    [mine, from, to],
+    [mine, paymentFilter, from, to],
   );
 
   const revenue = filtered.reduce((s, b) => s + b.total, 0);
@@ -74,6 +76,23 @@ function BranchReports() {
         <Stat label="Bills" value={String(filtered.length)} />
         <Stat label="Revenue" value={fmtMoney(revenue)} />
         <Stat label="Avg ticket" value={fmtMoney(avg)} />
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {(["all", "Cash", "UPI", "Card", "Credit", "Other"] as const).map((pm) => (
+          <button
+            key={pm}
+            type="button"
+            onClick={() => setPaymentFilter(pm)}
+            className={`rounded-md border px-3 py-1 text-xs transition ${
+              paymentFilter === pm
+                ? "bg-ink text-paper border-ink font-medium"
+                : "bg-card text-muted-foreground border-border hover:bg-accent"
+            }`}
+          >
+            {pm === "all" ? "All Payments" : pm}
+          </button>
+        ))}
       </div>
 
       <div className="mb-4 grid gap-3 rounded-xl border border-border bg-card p-4 sm:flex sm:flex-wrap">

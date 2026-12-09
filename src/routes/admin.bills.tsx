@@ -335,6 +335,7 @@ function EditBillModal({
 function AdminBills() {
   const { bills, branches, deleteBill, deleteBills } = useStore();
   const [branchFilter, setBranchFilter] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [minAmt, setMinAmt] = useState("");
@@ -348,6 +349,7 @@ function AdminBills() {
   const filtered = useMemo(() => {
     return bills.filter((b) => {
       if (branchFilter !== "all" && b.branchId !== branchFilter) return false;
+      if (paymentFilter !== "all" && (b.paymentMethod || "Cash") !== paymentFilter) return false;
       const effectiveDate = b.saleDate || b.createdAt;
       const t = new Date(effectiveDate).getTime();
       if (from && t < new Date(from).getTime()) return false;
@@ -356,7 +358,7 @@ function AdminBills() {
       if (maxAmt && b.total > parseFloat(maxAmt)) return false;
       return true;
     });
-  }, [bills, branchFilter, from, to, minAmt, maxAmt]);
+  }, [bills, branchFilter, paymentFilter, from, to, minAmt, maxAmt]);
 
   const scopedIds = useMemo(() => filtered.map((b) => b.id), [filtered]);
   const isAllSelected = filtered.length > 0 && filtered.every((b) => selectedIds.includes(b.id));
@@ -459,6 +461,23 @@ function AdminBills() {
         <Stat label="Bills" value={String(filtered.length)} />
         <Stat label="Revenue" value={fmtMoney(totalRevenue)} />
         <Stat label="Avg ticket" value={fmtMoney(avgTicket)} />
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {(["all", "Cash", "UPI", "Card", "Credit", "Other"] as const).map((pm) => (
+          <button
+            key={pm}
+            type="button"
+            onClick={() => setPaymentFilter(pm)}
+            className={`rounded-md border px-3 py-1 text-xs transition ${
+              paymentFilter === pm
+                ? "bg-ink text-paper border-ink font-medium"
+                : "bg-card text-muted-foreground border-border hover:bg-accent"
+            }`}
+          >
+            {pm === "all" ? "All Payments" : pm}
+          </button>
+        ))}
       </div>
 
       <div className="mb-4 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">

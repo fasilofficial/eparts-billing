@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/DashboardLayout";
 import { useStore, fmtDate, fmtMoney, type Repair, type RepairItem } from "@/lib/store";
-import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt } from "lucide-react";
+import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt, Link2, Phone, Lock, PackageCheck } from "lucide-react";
+import { PatternLockInput } from "./PatternLockInput";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { supabase } from "@/lib/supabase";
@@ -27,6 +28,8 @@ const defaultIssues = [
   "Button Issue",
   "Other",
 ];
+
+const accessoryOptions = ["Battery", "Case", "SIM", "SD card", "Charger", "Other"];
 
 const repairStatusList = [
   "Open",
@@ -75,6 +78,10 @@ const emptyItem = (): DraftItem => ({
   assignedTo: "Unassigned",
   expectedCompletionDate: "",
   status: "Open",
+  deviceLock: "",
+  accessories: [],
+  collectedBy: "",
+  internalComponents: [],
   draftIssue: "",
 });
 
@@ -547,6 +554,32 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                     </div>
                   </div>
                   <div className="flex gap-1 sm:mt-3 sm:justify-end">
+                    {(() => {
+                      const cust = customers.find((c) => c.id === repair.customerId);
+                      return cust?.phone ? (
+                        <a
+                          href={`tel:${cust.phone}`}
+                          className="rounded-md p-1.5 hover:bg-accent text-muted-foreground hover:text-foreground transition"
+                          aria-label={`Call ${repair.customerName}`}
+                          title={`Call ${cust.phone}`}
+                        >
+                          <Phone className="size-3.5" />
+                        </a>
+                      ) : null;
+                    })()}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/track/${encodeURIComponent(repair.number)}`;
+                        navigator.clipboard?.writeText(url);
+                        toast.success(`Tracking link copied: /track/${repair.number}`);
+                      }}
+                      className="rounded-md p-1.5 hover:bg-accent text-muted-foreground hover:text-foreground transition cursor-pointer"
+                      aria-label={`Copy tracking link for ${repair.number}`}
+                      title="Copy customer tracking link"
+                    >
+                      <Link2 className="size-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() =>
@@ -625,6 +658,63 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                     <div className="mt-1 text-xs text-muted-foreground">
                       {item.issues.join(", ")}
                       {item.serialNumber && <span> · SN {item.serialNumber}</span>}
+                      {item.collectedBy && <span> · Collected by {item.collectedBy}</span>}
+                    </div>
+                    {(item.deviceLock || (item.accessories && item.accessories.length > 0)) && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                        {item.deviceLock && (
+                          <span className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 font-mono text-muted-foreground">
+                            <Lock className="size-3" />
+                            {item.deviceLock}
+                          </span>
+                        )}
+                        {item.accessories && item.accessories.length > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-muted-foreground">
+                            <PackageCheck className="size-3" />
+                            {item.accessories.join(", ")}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {item.internalComponents && item.internalComponents.length > 0 && (
+                      <div className="mt-1.5 text-[11px] text-muted-foreground">
+                        Internal parts:{" "}
+                        {item.internalComponents
+                          .map((c) => `${c.name} (${fmtMoney(c.cost)})`)
+                          .join(", ")}
+                      </div>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {(["Waiting for Parts", "Ready", "Delivered", "Cancelled"] as const).map(
+                        (quickStatus) =>
+                          (item.status || "Open") !== quickStatus && (
+                            <button
+                              key={quickStatus}
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const nextItems = repair.items.map((it, i) =>
+                                    i === index ? { ...it, status: quickStatus } : it,
+                                  );
+                                  await updateRepair(repair.id, {
+                                    branchId: repair.branchId,
+                                    customerId: repair.customerId,
+                                    customerName: repair.customerName,
+                                    status: repair.status,
+                                    entryDate: repair.entryDate,
+                                    items: nextItems,
+                                  });
+                                  toast.success(`Item marked ${quickStatus}`);
+                                } catch (e: any) {
+                                  toast.error(e.message || "Failed to update status");
+                                }
+                              }}
+                              className="rounded border border-border/80 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground transition cursor-pointer"
+                            >
+                              Mark {quickStatus}
+                            </button>
+                          ),
+                      )}
                     </div>
                     {item.photos && item.photos.length > 0 && (
                       <div className="mt-2.5 space-y-1">
@@ -1160,6 +1250,136 @@ function RepairDialog({
                     />
                     Under warranty
                   </label>
+                </div>
+
+                {/* Collected By & Accessories */}
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-1.5">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Collected By
+                    </span>
+                    <select
+                      value={item.collectedBy ?? ""}
+                      onChange={(e) => updateItem(index, { collectedBy: e.target.value })}
+                      className="rounded-md border border-border bg-card px-3 py-2 text-sm outline-none focus:border-ink"
+                    >
+                      <option value="">Select staff</option>
+                      {branchStaff.map((s) => (
+                        <option key={s.id} value={s.name}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="grid gap-1.5">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Received Accessories
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {accessoryOptions.map((acc) => {
+                        const selected = (item.accessories || []).includes(acc);
+                        return (
+                          <button
+                            key={acc}
+                            type="button"
+                            onClick={() => {
+                              const current = item.accessories || [];
+                              updateItem(index, {
+                                accessories: selected
+                                  ? current.filter((a) => a !== acc)
+                                  : [...current, acc],
+                              });
+                            }}
+                            className={`rounded-md border px-2.5 py-1 text-xs transition ${
+                              selected
+                                ? "bg-ink text-paper border-ink"
+                                : "bg-card text-muted-foreground border-border hover:bg-accent"
+                            }`}
+                          >
+                            {acc}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Device Lock & Internal Components */}
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Device Lock (PIN / Pattern)
+                    </span>
+                    <PatternLockInput
+                      value={item.deviceLock ?? ""}
+                      onChange={(val) => updateItem(index, { deviceLock: val })}
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                        Internal Components Used
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        Shop only · hidden from customer
+                      </span>
+                    </div>
+                    <div className="space-y-2 rounded-md border border-border bg-muted/20 p-2.5">
+                      {(item.internalComponents || []).map((comp, cIdx) => (
+                        <div key={comp.id || cIdx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Part name"
+                            value={comp.name}
+                            onChange={(e) => {
+                              const next = [...(item.internalComponents || [])];
+                              next[cIdx] = { ...comp, name: e.target.value };
+                              updateItem(index, { internalComponents: next });
+                            }}
+                            className="flex-1 rounded-md border border-border bg-card px-2 py-1 text-xs outline-none focus:border-ink"
+                          />
+                          <input
+                            type="number"
+                            placeholder="Cost"
+                            value={comp.cost}
+                            onChange={(e) => {
+                              const next = [...(item.internalComponents || [])];
+                              next[cIdx] = { ...comp, cost: Number(e.target.value) || 0 };
+                              updateItem(index, { internalComponents: next });
+                            }}
+                            className="w-24 rounded-md border border-border bg-card px-2 py-1 text-xs outline-none focus:border-ink"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = (item.internalComponents || []).filter(
+                                (_, i) => i !== cIdx,
+                              );
+                              updateItem(index, { internalComponents: next });
+                            }}
+                            className="rounded p-1 text-destructive hover:bg-accent"
+                            title="Remove component"
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [
+                            ...(item.internalComponents || []),
+                            { id: crypto.randomUUID(), name: "", cost: 0 },
+                          ];
+                          updateItem(index, { internalComponents: next });
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        <Plus className="size-3" />
+                        Add component
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">

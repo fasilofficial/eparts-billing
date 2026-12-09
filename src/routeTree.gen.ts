@@ -30,7 +30,9 @@ import { Route as AdminPurchaseReturnsRouteImport } from './routes/admin.purchas
 import { Route as AdminPurchasesRouteImport } from './routes/admin.purchases'
 import { Route as AdminRepairsRouteImport } from './routes/admin.repairs'
 import { Route as AdminSaleReturnsRouteImport } from './routes/admin.sale-returns'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminStaffRouteImport } from './routes/admin.staff'
+import { Route as AdminStockAlertsRouteImport } from './routes/admin.stock-alerts'
 import { Route as AdminSuppliersRouteImport } from './routes/admin.suppliers'
 import { Route as BranchIndexRouteImport } from './routes/branch.index'
 import { Route as BranchAccountTransfersRouteImport } from './routes/branch.account-transfers'
@@ -46,7 +48,10 @@ import { Route as BranchRepairsRouteImport } from './routes/branch.repairs'
 import { Route as BranchReportsRouteImport } from './routes/branch.reports'
 import { Route as BranchSaleReturnsRouteImport } from './routes/branch.sale-returns'
 import { Route as BranchStaffRouteImport } from './routes/branch.staff'
+import { Route as BranchStockAlertsRouteImport } from './routes/branch.stock-alerts'
 import { Route as BranchSuppliersRouteImport } from './routes/branch.suppliers'
+import { Route as TrackIndexRouteImport } from './routes/track.index'
+import { Route as TrackRepairNumberRouteImport } from './routes/track.$repairNumber'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -153,9 +158,19 @@ const AdminSaleReturnsRoute = AdminSaleReturnsRouteImport.update({
   path: '/sale-returns',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminStaffRoute = AdminStaffRouteImport.update({
   id: '/staff',
   path: '/staff',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminStockAlertsRoute = AdminStockAlertsRouteImport.update({
+  id: '/stock-alerts',
+  path: '/stock-alerts',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSuppliersRoute = AdminSuppliersRouteImport.update({
@@ -233,10 +248,25 @@ const BranchStaffRoute = BranchStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => BranchRoute,
 } as any)
+const BranchStockAlertsRoute = BranchStockAlertsRouteImport.update({
+  id: '/stock-alerts',
+  path: '/stock-alerts',
+  getParentRoute: () => BranchRoute,
+} as any)
 const BranchSuppliersRoute = BranchSuppliersRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
   getParentRoute: () => BranchRoute,
+} as any)
+const TrackIndexRoute = TrackIndexRouteImport.update({
+  id: '/track/',
+  path: '/track/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackRepairNumberRoute = TrackRepairNumberRouteImport.update({
+  id: '/track/$repairNumber',
+  path: '/track/$repairNumber',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -260,7 +290,9 @@ export interface FileRoutesByFullPath {
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/repairs': typeof AdminRepairsRoute
   '/admin/sale-returns': typeof AdminSaleReturnsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/staff': typeof AdminStaffRoute
+  '/admin/stock-alerts': typeof AdminStockAlertsRoute
   '/admin/suppliers': typeof AdminSuppliersRoute
   '/branch/account-transfers': typeof BranchAccountTransfersRoute
   '/branch/billing': typeof BranchBillingRoute
@@ -275,9 +307,12 @@ export interface FileRoutesByFullPath {
   '/branch/reports': typeof BranchReportsRoute
   '/branch/sale-returns': typeof BranchSaleReturnsRoute
   '/branch/staff': typeof BranchStaffRoute
+  '/branch/stock-alerts': typeof BranchStockAlertsRoute
   '/branch/suppliers': typeof BranchSuppliersRoute
+  '/track/$repairNumber': typeof TrackRepairNumberRoute
   '/admin/': typeof AdminIndexRoute
   '/branch/': typeof BranchIndexRoute
+  '/track/': typeof TrackIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -298,7 +333,9 @@ export interface FileRoutesByTo {
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/repairs': typeof AdminRepairsRoute
   '/admin/sale-returns': typeof AdminSaleReturnsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/staff': typeof AdminStaffRoute
+  '/admin/stock-alerts': typeof AdminStockAlertsRoute
   '/admin/suppliers': typeof AdminSuppliersRoute
   '/branch/account-transfers': typeof BranchAccountTransfersRoute
   '/branch/billing': typeof BranchBillingRoute
@@ -313,9 +350,12 @@ export interface FileRoutesByTo {
   '/branch/reports': typeof BranchReportsRoute
   '/branch/sale-returns': typeof BranchSaleReturnsRoute
   '/branch/staff': typeof BranchStaffRoute
+  '/branch/stock-alerts': typeof BranchStockAlertsRoute
   '/branch/suppliers': typeof BranchSuppliersRoute
+  '/track/$repairNumber': typeof TrackRepairNumberRoute
   '/admin': typeof AdminIndexRoute
   '/branch': typeof BranchIndexRoute
+  '/track': typeof TrackIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -339,7 +379,9 @@ export interface FileRoutesById {
   '/admin/purchases': typeof AdminPurchasesRoute
   '/admin/repairs': typeof AdminRepairsRoute
   '/admin/sale-returns': typeof AdminSaleReturnsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/staff': typeof AdminStaffRoute
+  '/admin/stock-alerts': typeof AdminStockAlertsRoute
   '/admin/suppliers': typeof AdminSuppliersRoute
   '/branch/account-transfers': typeof BranchAccountTransfersRoute
   '/branch/billing': typeof BranchBillingRoute
@@ -354,9 +396,12 @@ export interface FileRoutesById {
   '/branch/reports': typeof BranchReportsRoute
   '/branch/sale-returns': typeof BranchSaleReturnsRoute
   '/branch/staff': typeof BranchStaffRoute
+  '/branch/stock-alerts': typeof BranchStockAlertsRoute
   '/branch/suppliers': typeof BranchSuppliersRoute
+  '/track/$repairNumber': typeof TrackRepairNumberRoute
   '/admin/': typeof AdminIndexRoute
   '/branch/': typeof BranchIndexRoute
+  '/track/': typeof TrackIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -381,7 +426,9 @@ export interface FileRouteTypes {
     | '/admin/purchases'
     | '/admin/repairs'
     | '/admin/sale-returns'
+    | '/admin/settings'
     | '/admin/staff'
+    | '/admin/stock-alerts'
     | '/admin/suppliers'
     | '/branch/account-transfers'
     | '/branch/billing'
@@ -396,9 +443,12 @@ export interface FileRouteTypes {
     | '/branch/reports'
     | '/branch/sale-returns'
     | '/branch/staff'
+    | '/branch/stock-alerts'
     | '/branch/suppliers'
+    | '/track/$repairNumber'
     | '/admin/'
     | '/branch/'
+    | '/track/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -419,7 +469,9 @@ export interface FileRouteTypes {
     | '/admin/purchases'
     | '/admin/repairs'
     | '/admin/sale-returns'
+    | '/admin/settings'
     | '/admin/staff'
+    | '/admin/stock-alerts'
     | '/admin/suppliers'
     | '/branch/account-transfers'
     | '/branch/billing'
@@ -434,9 +486,12 @@ export interface FileRouteTypes {
     | '/branch/reports'
     | '/branch/sale-returns'
     | '/branch/staff'
+    | '/branch/stock-alerts'
     | '/branch/suppliers'
+    | '/track/$repairNumber'
     | '/admin'
     | '/branch'
+    | '/track'
   id:
     | '__root__'
     | '/'
@@ -459,7 +514,9 @@ export interface FileRouteTypes {
     | '/admin/purchases'
     | '/admin/repairs'
     | '/admin/sale-returns'
+    | '/admin/settings'
     | '/admin/staff'
+    | '/admin/stock-alerts'
     | '/admin/suppliers'
     | '/branch/account-transfers'
     | '/branch/billing'
@@ -474,9 +531,12 @@ export interface FileRouteTypes {
     | '/branch/reports'
     | '/branch/sale-returns'
     | '/branch/staff'
+    | '/branch/stock-alerts'
     | '/branch/suppliers'
+    | '/track/$repairNumber'
     | '/admin/'
     | '/branch/'
+    | '/track/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -484,6 +544,8 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   BranchRoute: typeof BranchRouteWithChildren
   LoginRoute: typeof LoginRoute
+  TrackRepairNumberRoute: typeof TrackRepairNumberRoute
+  TrackIndexRoute: typeof TrackIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -635,11 +697,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSaleReturnsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/staff': {
       id: '/admin/staff'
       path: '/staff'
       fullPath: '/admin/staff'
       preLoaderRoute: typeof AdminStaffRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/stock-alerts': {
+      id: '/admin/stock-alerts'
+      path: '/stock-alerts'
+      fullPath: '/admin/stock-alerts'
+      preLoaderRoute: typeof AdminStockAlertsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/suppliers': {
@@ -747,12 +823,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BranchStaffRouteImport
       parentRoute: typeof BranchRoute
     }
+    '/branch/stock-alerts': {
+      id: '/branch/stock-alerts'
+      path: '/stock-alerts'
+      fullPath: '/branch/stock-alerts'
+      preLoaderRoute: typeof BranchStockAlertsRouteImport
+      parentRoute: typeof BranchRoute
+    }
     '/branch/suppliers': {
       id: '/branch/suppliers'
       path: '/suppliers'
       fullPath: '/branch/suppliers'
       preLoaderRoute: typeof BranchSuppliersRouteImport
       parentRoute: typeof BranchRoute
+    }
+    '/track/': {
+      id: '/track/'
+      path: '/track'
+      fullPath: '/track/'
+      preLoaderRoute: typeof TrackIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track/$repairNumber': {
+      id: '/track/$repairNumber'
+      path: '/track/$repairNumber'
+      fullPath: '/track/$repairNumber'
+      preLoaderRoute: typeof TrackRepairNumberRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -774,7 +871,9 @@ interface AdminRouteChildren {
   AdminPurchasesRoute: typeof AdminPurchasesRoute
   AdminRepairsRoute: typeof AdminRepairsRoute
   AdminSaleReturnsRoute: typeof AdminSaleReturnsRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStaffRoute: typeof AdminStaffRoute
+  AdminStockAlertsRoute: typeof AdminStockAlertsRoute
   AdminSuppliersRoute: typeof AdminSuppliersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -796,7 +895,9 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPurchasesRoute: AdminPurchasesRoute,
   AdminRepairsRoute: AdminRepairsRoute,
   AdminSaleReturnsRoute: AdminSaleReturnsRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
   AdminStaffRoute: AdminStaffRoute,
+  AdminStockAlertsRoute: AdminStockAlertsRoute,
   AdminSuppliersRoute: AdminSuppliersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
@@ -817,6 +918,7 @@ interface BranchRouteChildren {
   BranchReportsRoute: typeof BranchReportsRoute
   BranchSaleReturnsRoute: typeof BranchSaleReturnsRoute
   BranchStaffRoute: typeof BranchStaffRoute
+  BranchStockAlertsRoute: typeof BranchStockAlertsRoute
   BranchSuppliersRoute: typeof BranchSuppliersRoute
   BranchIndexRoute: typeof BranchIndexRoute
 }
@@ -835,6 +937,7 @@ const BranchRouteChildren: BranchRouteChildren = {
   BranchReportsRoute: BranchReportsRoute,
   BranchSaleReturnsRoute: BranchSaleReturnsRoute,
   BranchStaffRoute: BranchStaffRoute,
+  BranchStockAlertsRoute: BranchStockAlertsRoute,
   BranchSuppliersRoute: BranchSuppliersRoute,
   BranchIndexRoute: BranchIndexRoute,
 }
@@ -847,6 +950,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   BranchRoute: BranchRouteWithChildren,
   LoginRoute: LoginRoute,
+  TrackRepairNumberRoute: TrackRepairNumberRoute,
+  TrackIndexRoute: TrackIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

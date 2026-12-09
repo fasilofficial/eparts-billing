@@ -1,12 +1,14 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
-import { LogOut, Menu, X } from "lucide-react";
+import { applyTheme, getSavedTheme, THEME_OPTIONS, type AppTheme } from "@/lib/theme";
+import { LogOut, Menu, Palette, X } from "lucide-react";
 
 export interface NavItem {
   to: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  badge?: number;
 }
 
 export function DashboardLayout({
@@ -21,9 +23,14 @@ export function DashboardLayout({
   children: ReactNode;
 }) {
   const path = useRouterState({ select: (r) => r.location.pathname });
-  const { logout } = useStore();
+  const { logout, shopSettings } = useStore();
   const nav = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [theme, setTheme] = useState<AppTheme>(() => getSavedTheme());
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
   const signOut = () => {
     logout();
     nav({ to: "/login" });
@@ -52,7 +59,7 @@ export function DashboardLayout({
       <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-border bg-sidebar h-full">
         <div className="px-6 py-6">
           <div className="font-bold text-sm uppercase tracking-widest leading-tight">
-            E Repair Innovative
+            {shopSettings.shopName || "E Repair Innovative"}
           </div>
           <div className="mt-4">
             <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -76,12 +83,34 @@ export function DashboardLayout({
               >
                 <Icon className="size-4" />
                 <span>{it.label}</span>
-                {isActive(it.to) && <span className="ml-auto size-1.5 rounded-full bg-ink" />}
+                {typeof it.badge === "number" && it.badge > 0 && (
+                  <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                    {it.badge}
+                  </span>
+                )}
+                {isActive(it.to) && !(typeof it.badge === "number" && it.badge > 0) && (
+                  <span className="ml-auto size-1.5 rounded-full bg-ink" />
+                )}
               </Link>
             );
           })}
         </nav>
-        <div className="border-t border-sidebar-border p-3">
+        <div className="border-t border-sidebar-border p-3 space-y-2">
+          <div className="flex items-center gap-2 px-3 py-1">
+            <Palette className="size-3.5 text-muted-foreground shrink-0" />
+            <select
+              aria-label="Theme"
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as AppTheme)}
+              className="w-full bg-transparent text-xs text-muted-foreground outline-none cursor-pointer"
+            >
+              {THEME_OPTIONS.map((t) => (
+                <option key={t.id} value={t.id} className="bg-card text-foreground">
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <button
             onClick={signOut}
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -134,7 +163,7 @@ export function DashboardLayout({
             <div className="flex items-start justify-between px-5 py-5">
               <div className="min-w-0">
                 <div className="font-bold text-sm uppercase tracking-widest leading-tight">
-                  E Repair Innovative
+                  {shopSettings.shopName || "E Repair Innovative"}
                 </div>
                 <div className="mt-4 text-[10px] uppercase tracking-widest text-muted-foreground">
                   {workspaceLabel}
@@ -168,6 +197,11 @@ export function DashboardLayout({
                   >
                     <Icon className="size-4" />
                     <span>{it.label}</span>
+                    {typeof it.badge === "number" && it.badge > 0 && (
+                      <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                        {it.badge}
+                      </span>
+                    )}
                     {isActive(it.to) && <span className="ml-auto size-1.5 rounded-full bg-ink" />}
                   </Link>
                 );

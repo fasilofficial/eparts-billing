@@ -241,6 +241,37 @@ export interface Staff {
   createdAt: string;
 }
 
+export interface RepairComponentItem {
+  id: string;
+  name: string;
+  cost: number;
+  note?: string;
+}
+
+export interface ShopSettings {
+  id?: string;
+  shopName: string;
+  ownerName?: string;
+  phone?: string;
+  email?: string;
+  address: string;
+  gstin?: string;
+  logoUrl?: string;
+  updatedAt?: string;
+}
+
+export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
+  shopName: import.meta.env.VITE_COMPANY_NAME || "E REPAIR INNOVATIVE",
+  ownerName: "",
+  phone: "",
+  email: "",
+  address:
+    import.meta.env.VITE_COMPANY_ADDRESS ||
+    "ERepair Innovative|Shalom Building LIC Junction,|Pattom, Thiruvananthapuram,|Kerala. Pin 695004",
+  gstin: "",
+  logoUrl: "",
+};
+
 export interface RepairItem {
   id?: string;
   repairId?: string;
@@ -258,6 +289,10 @@ export interface RepairItem {
   assignedToId?: string;
   expectedCompletionDate?: string;
   status?: string;
+  deviceLock?: string;
+  accessories?: string[];
+  collectedBy?: string;
+  internalComponents?: RepairComponentItem[];
 }
 
 export interface Repair {
@@ -295,6 +330,7 @@ interface StoreState {
   accountTransfers: AccountTransfer[];
   brands: Brand[];
   staff: Staff[];
+  shopSettings: ShopSettings;
 }
 
 interface StoreCtx extends StoreState {
@@ -377,6 +413,13 @@ interface StoreCtx extends StoreState {
   updateStaff: (id: string, patch: Partial<Omit<Staff, "id" | "createdAt">>) => Promise<void>;
   deleteStaff: (id: string) => Promise<void>;
   deleteStaffMembers: (ids: string[]) => Promise<void>;
+  updateShopSettings: (patch: Partial<ShopSettings>) => Promise<void>;
+  getPublicRepairTracking: (repairNumber: string) => Promise<{
+    repair: Omit<Repair, "items"> & {
+      items: Omit<RepairItem, "deviceLock" | "internalComponents">[];
+    };
+    branch?: Branch;
+  } | null>;
   refresh: () => Promise<void>;
 }
 
@@ -417,7 +460,12 @@ const customerToDb = (c: Omit<Customer, "id" | "createdAt">) => {
   };
 };
 
-const repairItemsToDb = (repairId: string, items: RepairItem[], includePartsCost = true) =>
+const repairItemsToDb = (
+  repairId: string,
+  items: RepairItem[],
+  includePartsCost = true,
+  includeExtendedFields = true,
+) =>
   items.map((item) => {
     const obj: any = {
       repair_id: repairId,
@@ -437,6 +485,12 @@ const repairItemsToDb = (repairId: string, items: RepairItem[], includePartsCost
     };
     if (includePartsCost) {
       obj.parts_cost = item.partsCost ?? 0;
+    }
+    if (includeExtendedFields) {
+      obj.device_lock = item.deviceLock || null;
+      obj.accessories = item.accessories ?? [];
+      obj.collected_by = item.collectedBy || null;
+      obj.internal_components = item.internalComponents ?? [];
     }
     return obj;
   });
@@ -604,6 +658,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     accountTransfers: [],
     brands: [],
     staff: [],
+    shopSettings: DEFAULT_SHOP_SETTINGS,
   });
   const [session, setSession] = useState<Session | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -626,6 +681,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         accountTransfersRes,
         brandsRes,
         staffRes,
+        shopSettingsRes,
       ] = await Promise.all([
         supabase.from("admins").select("*").order("created_at", { ascending: false }),
         supabase.from("branches").select("*").order("created_at", { ascending: false }),
@@ -651,6 +707,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         supabase.from("account_transfers").select("*").order("created_at", { ascending: false }),
         supabase.from("brands").select("*").order("created_at", { ascending: false }),
         supabase.from("staff").select("*").order("created_at", { ascending: false }),
+        supabase.from("shop_settings").select("*").limit(1).maybeSingle(),
       ]);
 
       const mappedBranches: Branch[] = (branchesRes.data || []).map((b: any) => ({
@@ -743,6 +800,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           assignedToId: i.assigned_to_id ?? undefined,
           expectedCompletionDate: i.expected_completion_date ?? undefined,
           status: i.status || "Open",
+          deviceLock: i.device_lock ?? undefined,
+          accessories: Array.isArray(i.accessories) ? i.accessories : [],
+          collectedBy: i.collected_by ?? undefined,
+          internalComponents: Array.isArray(i.internal_components) ? i.internal_components : [],
         })),
       }));
 
@@ -900,6 +961,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         createdAt: s.created_at,
       }));
 
+      const rawSettings = !shopSettingsRes.error ? shopSettingsRes.data : null;
+      const mappedSettings: ShopSettings = rawSettings
+        ? {
+            id: rawSettings.id,
+            shopName: rawSettings.shop_name || DEFAULT_SHOP_SETTINGS.shopName,
+            ownerName: rawSettings.owner_name ?? "",
+            phone: rawSettings.phone ?? "",
+            email: rawSettings.email ?? "",
+            address: rawSettings.address || DEFAULT_SHOP_SETTINGS.address,
+            gstin: rawSettings.gstin ?? "",
+            logoUrl: rawSettings.logo_url ?? "",
+            updatedAt: rawSettings.updated_at ?? undefined,
+          }
+        : DEFAULT_SHOP_SETTINGS;
+
       setState({
         admins: mappedAdmins,
         branches: mappedBranches,
@@ -916,6 +992,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         accountTransfers: mappedAccountTransfers,
         brands: mappedBrands,
         staff: mappedStaff,
+        shopSettings: mappedSettings,
       });
     } catch (err) {
       console.error("Failed to fetch from supabase", err);
@@ -1096,7 +1173,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const createItemObj = (item: typeof items[0], includeWarranty = true) => {
           const obj: any = {
             bill_id: newBill.id,
-            product_id: item.productId.startsWith("repair-item-") ? null : item.productId,
+            product_id:
+              item.productId.startsWith("repair-item-") || item.productId.startsWith("custom-item-")
+                ? null
+                : item.productId,
             name: item.name,
             price: item.price,
             qty: item.qty,
@@ -1121,9 +1201,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
         if (itemsError) throw new Error(itemsError.message);
 
-        // Decrement stock only for real product items (not repair service lines)
+        // Decrement stock only for real product items (not repair/custom lines)
         for (const item of items) {
-          if (item.productId.startsWith("repair-item-")) continue;
+          if (
+            item.productId.startsWith("repair-item-") ||
+            item.productId.startsWith("custom-item-")
+          )
+            continue;
           const product = state.products.find((p) => p.id === item.productId);
           if (product) {
             const { error: stockError } = await supabase
@@ -1334,12 +1418,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (repair && items.length > 0) {
         let { error: itemsError } = await supabase
           .from("repair_items")
-          .insert(repairItemsToDb(repair.id, items, true));
+          .insert(repairItemsToDb(repair.id, items, true, true));
 
-        if (itemsError && itemsError.message?.includes("parts_cost")) {
+        if (itemsError) {
           const fallbackRes = await supabase
             .from("repair_items")
-            .insert(repairItemsToDb(repair.id, items, false));
+            .insert(repairItemsToDb(repair.id, items, !itemsError.message?.includes("parts_cost"), false));
           itemsError = fallbackRes.error;
         }
 
@@ -1382,12 +1466,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (items.length > 0) {
         let { error: itemsError } = await supabase
           .from("repair_items")
-          .insert(repairItemsToDb(id, items, true));
+          .insert(repairItemsToDb(id, items, true, true));
 
-        if (itemsError && itemsError.message?.includes("parts_cost")) {
+        if (itemsError) {
           const fallbackRes = await supabase
             .from("repair_items")
-            .insert(repairItemsToDb(id, items, false));
+            .insert(repairItemsToDb(id, items, !itemsError.message?.includes("parts_cost"), false));
           itemsError = fallbackRes.error;
         }
 
@@ -1696,6 +1780,73 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.from("staff").delete().in("id", ids);
       if (error) throw new Error(error.message);
       await refreshData();
+    },
+    updateShopSettings: async (patch) => {
+      const payload = {
+        shop_name: patch.shopName ?? state.shopSettings.shopName,
+        owner_name: patch.ownerName ?? state.shopSettings.ownerName ?? null,
+        phone: patch.phone ?? state.shopSettings.phone ?? null,
+        email: patch.email ?? state.shopSettings.email ?? null,
+        address: patch.address ?? state.shopSettings.address,
+        gstin: patch.gstin ?? state.shopSettings.gstin ?? null,
+        logo_url: patch.logoUrl ?? state.shopSettings.logoUrl ?? null,
+        updated_at: new Date().toISOString(),
+      };
+      if (state.shopSettings.id) {
+        const { error } = await supabase
+          .from("shop_settings")
+          .update(payload)
+          .eq("id", state.shopSettings.id);
+        if (error) throw new Error(error.message);
+      } else {
+        const { error } = await supabase.from("shop_settings").insert([payload]);
+        if (error) throw new Error(error.message);
+      }
+      await refreshData();
+    },
+    getPublicRepairTracking: async (repairNumber) => {
+      const clean = repairNumber.trim().toUpperCase();
+      if (!clean) return null;
+      const { data: r, error } = await supabase
+        .from("repairs")
+        .select("*, items:repair_items(*)")
+        .ilike("number", clean)
+        .maybeSingle();
+      if (error || !r) return null;
+      const branch = state.branches.find((b) => b.id === r.branch_id);
+      return {
+        repair: {
+          id: r.id,
+          number: r.number,
+          branchId: r.branch_id,
+          customerId: r.customer_id ?? undefined,
+          customerName: r.customer_name,
+          status: r.status ?? "Open",
+          createdAt: r.created_at,
+          entryDate: r.entry_date || r.created_at,
+          items: (r.items || []).map((i: any) => ({
+            id: i.id,
+            repairId: i.repair_id,
+            brand: i.brand,
+            item: i.item,
+            quantity: Number(i.quantity ?? 1),
+            serialNumber: i.serial_number ?? undefined,
+            issues: i.issues ?? [],
+            issueDescription: i.issue_description ?? undefined,
+            photos: i.photos ?? [],
+            underWarranty: Boolean(i.under_warranty),
+            partsCost: i.parts_cost == null ? undefined : Number(i.parts_cost),
+            serviceCost: i.service_cost == null ? undefined : Number(i.service_cost),
+            assignedTo: i.assigned_to ?? "Unassigned",
+            assignedToId: i.assigned_to_id ?? undefined,
+            expectedCompletionDate: i.expected_completion_date ?? undefined,
+            status: i.status || "Open",
+            accessories: Array.isArray(i.accessories) ? i.accessories : [],
+            collectedBy: i.collected_by ?? undefined,
+          })),
+        },
+        branch,
+      };
     },
   };
 

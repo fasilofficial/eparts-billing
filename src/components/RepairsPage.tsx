@@ -1,8 +1,10 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/DashboardLayout";
-import { useStore, fmtDate, fmtMoney, type Repair, type RepairItem } from "@/lib/store";
-import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt, Link2, Phone, Lock, PackageCheck } from "lucide-react";
+import { useStore, fmtDate, fmtMoney, type Repair, type RepairItem, type IntakeReceipt } from "@/lib/store";
+import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt, Link2, Phone, Lock, PackageCheck, Printer, Smartphone, ArrowRight } from "lucide-react";
 import { PatternLockInput } from "./PatternLockInput";
+import { IntakeReceiptModal } from "./IntakeReceiptModal";
+import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { supabase } from "@/lib/supabase";
@@ -95,6 +97,9 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
     updateRepair,
     deleteRepair,
     deleteRepairs,
+    intakeReceipts,
+    updateIntakeReceipt,
+    deleteIntakeReceipt,
     staff,
   } = useStore();
   const confirm = useConfirm();
@@ -105,6 +110,9 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Repair | null>(null);
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const [printingIntake, setPrintingIntake] = useState<IntakeReceipt | null>(null);
+  const [convertingIntake, setConvertingIntake] = useState<IntakeReceipt | null>(null);
   const [query, setQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState(isAdmin ? "all" : defaultBranchId);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -331,18 +339,116 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
         title="Repairs & Jobs"
         description="Create and track repair jobs with multiple devices, issues, photos, costs, and branch ownership."
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(null);
-              setOpen(true);
-            }}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm text-paper hover:opacity-90 sm:w-auto cursor-pointer"
-          >
-            <Plus className="size-4" /> New repair
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setIntakeOpen(true)}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm hover:bg-accent sm:w-auto cursor-pointer"
+            >
+              <Smartphone className="size-4" /> Intake receipt
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setConvertingIntake(null);
+                setOpen(true);
+              }}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm text-paper hover:opacity-90 sm:w-auto cursor-pointer"
+            >
+              <Plus className="size-4" /> New repair
+            </button>
+          </div>
         }
       />
+
+      {(() => {
+        const pendingIntakes = intakeReceipts.filter(
+          (rec) =>
+            rec.status === "Pending Inspection" &&
+            (isAdmin ? branchFilter === "all" || rec.branchId === branchFilter : rec.branchId === session?.branchId),
+        );
+        if (pendingIntakes.length === 0) return null;
+        return (
+          <section className="mb-6 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-card p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-semibold text-sm flex items-center gap-2">
+                  <Smartphone className="size-4 text-amber-600" />
+                  Pending Inspection ({pendingIntakes.length})
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Devices received with an intake receipt, awaiting inspection before creating a repair entry.
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {pendingIntakes.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="rounded-lg border border-border bg-background p-3 flex flex-col justify-between gap-2.5"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold">{rec.number}</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {fmtDate(rec.receivedAt)}
+                      </span>
+                    </div>
+                    <div className="mt-1 font-medium text-sm">
+                      {[rec.deviceBrand, rec.deviceModel].filter(Boolean).join(" ")}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {rec.customerName}
+                      {rec.customerPhone ? ` · ${rec.customerPhone}` : ""}
+                    </div>
+                    {rec.conditionNotes && (
+                      <div className="mt-1 text-[11px] text-muted-foreground line-clamp-2">
+                        {rec.conditionNotes}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border">
+                    <button
+                      type="button"
+                      onClick={() => setPrintingIntake(rec)}
+                      className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-1 text-xs hover:bg-accent cursor-pointer"
+                    >
+                      <Printer className="size-3" /> Print
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing(null);
+                        setConvertingIntake(rec);
+                        setOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded bg-ink text-paper px-2.5 py-1 text-xs font-medium hover:opacity-90 cursor-pointer"
+                    >
+                      Convert to Repair <ArrowRight className="size-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await deleteIntakeReceipt(rec.id);
+                          toast.success("Intake receipt removed");
+                        } catch (e: any) {
+                          toast.error(e.message || "Failed to delete");
+                        }
+                      }}
+                      className="ml-auto rounded p-1 text-destructive hover:bg-accent cursor-pointer"
+                      title="Delete intake receipt"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       <div className="mb-6 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
         <input
@@ -774,23 +880,84 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
           isAdmin={isAdmin}
           branches={branches}
           customers={customers}
-          initial={editing}
+          initial={
+            editing ??
+            (convertingIntake
+              ? {
+                  id: "",
+                  number: "",
+                  branchId: convertingIntake.branchId,
+                  customerId: convertingIntake.customerId,
+                  customerName: convertingIntake.customerName,
+                  status: "Open",
+                  createdAt: convertingIntake.receivedAt,
+                  entryDate: convertingIntake.receivedAt,
+                  items: [
+                    {
+                      brand: convertingIntake.deviceBrand || "",
+                      item: convertingIntake.deviceModel,
+                      quantity: 1,
+                      serialNumber: convertingIntake.serialNumber,
+                      issues: [],
+                      issueDescription: convertingIntake.conditionNotes,
+                      photos: [],
+                      underWarranty: false,
+                      assignedTo: "Unassigned",
+                      status: "Open",
+                      deviceLock: convertingIntake.deviceLock,
+                      accessories: convertingIntake.accessories,
+                      collectedBy: convertingIntake.collectedBy,
+                    },
+                  ],
+                }
+              : null)
+          }
           defaultBranchId={defaultBranchId}
-          onClose={closeDialog}
+          onClose={() => {
+            setConvertingIntake(null);
+            closeDialog();
+          }}
           onSave={async (data) => {
             try {
               if (editing) {
                 await updateRepair(editing.id, data);
                 toast.success("Repair updated");
               } else {
-                await addRepair(data);
+                const created = await addRepair(data);
+                if (convertingIntake && created) {
+                  await updateIntakeReceipt(convertingIntake.id, {
+                    status: "Converted to Repair",
+                    repairId: created.id,
+                  });
+                }
                 toast.success("Repair created");
               }
+              setConvertingIntake(null);
               closeDialog();
             } catch (e: any) {
               toast.error(e.message || "Failed to save repair");
             }
           }}
+        />
+      )}
+
+      {intakeOpen && (
+        <IntakeReceiptModal
+          isAdmin={isAdmin}
+          defaultBranchId={defaultBranchId}
+          onClose={() => setIntakeOpen(false)}
+          onCreated={(receipt) => {
+            setIntakeOpen(false);
+            setPrintingIntake(receipt);
+          }}
+        />
+      )}
+
+      {printingIntake && (
+        <IntakeReceiptPrintModal
+          receipt={printingIntake}
+          branch={branches.find((b) => b.id === printingIntake.branchId)}
+          onClose={() => setPrintingIntake(null)}
         />
       )}
 

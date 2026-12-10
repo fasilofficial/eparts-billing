@@ -307,6 +307,26 @@ export interface Repair {
   items: RepairItem[];
 }
 
+export interface IntakeReceipt {
+  id: string;
+  number: string;
+  branchId: string;
+  customerId?: string;
+  customerName: string;
+  customerPhone?: string;
+  deviceBrand?: string;
+  deviceModel: string;
+  serialNumber?: string;
+  conditionNotes?: string;
+  accessories: string[];
+  deviceLock?: string;
+  collectedBy?: string;
+  receivedAt: string;
+  status: "Pending Inspection" | "Converted to Repair" | "Returned";
+  repairId?: string;
+  createdAt: string;
+}
+
 export interface Session {
   role: Role;
   branchId?: string;
@@ -331,6 +351,7 @@ interface StoreState {
   brands: Brand[];
   staff: Staff[];
   shopSettings: ShopSettings;
+  intakeReceipts: IntakeReceipt[];
 }
 
 interface StoreCtx extends StoreState {
@@ -414,6 +435,11 @@ interface StoreCtx extends StoreState {
   deleteStaff: (id: string) => Promise<void>;
   deleteStaffMembers: (ids: string[]) => Promise<void>;
   updateShopSettings: (patch: Partial<ShopSettings>) => Promise<void>;
+  addIntakeReceipt: (
+    r: Omit<IntakeReceipt, "id" | "number" | "createdAt" | "status">,
+  ) => Promise<IntakeReceipt>;
+  updateIntakeReceipt: (id: string, patch: Partial<IntakeReceipt>) => Promise<void>;
+  deleteIntakeReceipt: (id: string) => Promise<void>;
   getPublicRepairTracking: (repairNumber: string) => Promise<{
     repair: Omit<Repair, "items"> & {
       items: Omit<RepairItem, "deviceLock" | "internalComponents">[];
@@ -659,6 +685,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     brands: [],
     staff: [],
     shopSettings: DEFAULT_SHOP_SETTINGS,
+    intakeReceipts: [],
   });
   const [session, setSession] = useState<Session | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -682,6 +709,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         brandsRes,
         staffRes,
         shopSettingsRes,
+        intakeReceiptsRes,
       ] = await Promise.all([
         supabase.from("admins").select("*").order("created_at", { ascending: false }),
         supabase.from("branches").select("*").order("created_at", { ascending: false }),
@@ -708,6 +736,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         supabase.from("brands").select("*").order("created_at", { ascending: false }),
         supabase.from("staff").select("*").order("created_at", { ascending: false }),
         supabase.from("shop_settings").select("*").limit(1).maybeSingle(),
+        supabase.from("intake_receipts").select("*").order("created_at", { ascending: false }),
       ]);
 
       const mappedBranches: Branch[] = (branchesRes.data || []).map((b: any) => ({
@@ -976,6 +1005,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
         : DEFAULT_SHOP_SETTINGS;
 
+      const mappedIntakeReceipts: IntakeReceipt[] = (
+        !intakeReceiptsRes.error ? intakeReceiptsRes.data || [] : []
+      ).map((r: any) => ({
+        id: r.id,
+        number: r.number,
+        branchId: r.branch_id,
+        customerId: r.customer_id ?? undefined,
+        customerName: r.customer_name,
+        customerPhone: r.customer_phone ?? undefined,
+        deviceBrand: r.device_brand ?? undefined,
+        deviceModel: r.device_model,
+        serialNumber: r.serial_number ?? undefined,
+        conditionNotes: r.condition_notes ?? undefined,
+        accessories: Array.isArray(r.accessories) ? r.accessories : [],
+        deviceLock: r.device_lock ?? undefined,
+        collectedBy: r.collected_by ?? undefined,
+        receivedAt: r.received_at || r.created_at,
+        status: r.status || "Pending Inspection",
+        repairId: r.repair_id ?? undefined,
+        createdAt: r.created_at,
+      }));
+
       setState({
         admins: mappedAdmins,
         branches: mappedBranches,
@@ -993,6 +1044,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         brands: mappedBrands,
         staff: mappedStaff,
         shopSettings: mappedSettings,
+        intakeReceipts: mappedIntakeReceipts,
       });
     } catch (err) {
       console.error("Failed to fetch from supabase", err);
@@ -1802,6 +1854,74 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.from("shop_settings").insert([payload]);
         if (error) throw new Error(error.message);
       }
+      await refreshData();
+    },
+    addIntakeReceipt: async (r) => {
+      const maxNum = state.intakeReceipts.reduce((max, rec) => {
+        const match = rec.number?.match(/^INT-(\d+)$/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          return num > max ? num : max;
+        }
+        return max;
+      }, 1000);
+      const number = `INT-${maxNum + 1}`;
+      const { data, error } = await supabase
+        .from("intake_receipts")
+        .insert([
+          {
+            number,
+            branch_id: r.branchId,
+            customer_id: r.customerId || null,
+            customer_name: r.customerName,
+            customer_phone: r.customerPhone || null,
+            device_brand: r.deviceBrand || null,
+            device_model: r.deviceModel,
+            serial_number: r.serialNumber || null,
+            condition_notes: r.conditionNotes || null,
+            accessories: r.accessories ?? [],
+            device_lock: r.deviceLock || null,
+            collected_by: r.collectedBy || null,
+            received_at: r.receivedAt || new Date().toISOString(),
+            status: "Pending Inspection",
+          },
+        ])
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      await refreshData();
+      return {
+        id: data.id,
+        number: data.number,
+        branchId: data.branch_id,
+        customerId: data.customer_id ?? undefined,
+        customerName: data.customer_name,
+        customerPhone: data.customer_phone ?? undefined,
+        deviceBrand: data.device_brand ?? undefined,
+        deviceModel: data.device_model,
+        serialNumber: data.serial_number ?? undefined,
+        conditionNotes: data.condition_notes ?? undefined,
+        accessories: Array.isArray(data.accessories) ? data.accessories : [],
+        deviceLock: data.device_lock ?? undefined,
+        collectedBy: data.collected_by ?? undefined,
+        receivedAt: data.received_at || data.created_at,
+        status: data.status || "Pending Inspection",
+        repairId: data.repair_id ?? undefined,
+        createdAt: data.created_at,
+      };
+    },
+    updateIntakeReceipt: async (id, patch) => {
+      const payload: any = {};
+      if (patch.status !== undefined) payload.status = patch.status;
+      if (patch.repairId !== undefined) payload.repair_id = patch.repairId || null;
+      if (patch.conditionNotes !== undefined) payload.condition_notes = patch.conditionNotes;
+      const { error } = await supabase.from("intake_receipts").update(payload).eq("id", id);
+      if (error) throw new Error(error.message);
+      await refreshData();
+    },
+    deleteIntakeReceipt: async (id) => {
+      const { error } = await supabase.from("intake_receipts").delete().eq("id", id);
+      if (error) throw new Error(error.message);
       await refreshData();
     },
     getPublicRepairTracking: async (repairNumber) => {

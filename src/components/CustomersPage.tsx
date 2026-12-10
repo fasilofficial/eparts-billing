@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/DashboardLayout";
 import { ExportExcelButton } from "@/components/admin/ExportExcelButton";
-import { useStore, fmtDate, fmtMoney, type Customer } from "@/lib/store";
+import { useStore, fmtDate, fmtMoney, type Customer, type IntakeReceipt } from "@/lib/store";
 import {
   Building2,
   Pencil,
@@ -11,7 +11,10 @@ import {
   X,
   SlidersHorizontal,
   Check,
+  Smartphone,
 } from "lucide-react";
+import { IntakeReceiptModal } from "./IntakeReceiptModal";
+import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -42,6 +45,8 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
     : session?.branchId || "";
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Customer | null>(null);
+  const [intakeCustomer, setIntakeCustomer] = useState<Customer | null>(null);
+  const [printingReceipt, setPrintingReceipt] = useState<IntakeReceipt | null>(null);
   const [query, setQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState(isAdmin ? "all" : defaultBranchId);
 
@@ -328,6 +333,15 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
                   <div className="flex gap-1 sm:mt-3 sm:justify-end">
                     <button
                       type="button"
+                      onClick={() => setIntakeCustomer(customer)}
+                      className="rounded-md p-1.5 hover:bg-accent text-primary cursor-pointer"
+                      aria-label={`Receive device for ${customer.name}`}
+                      title="Receive device & print intake receipt"
+                    >
+                      <Smartphone className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         setEditing(customer);
                         setOpen(true);
@@ -382,7 +396,7 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
           initial={editing}
           defaultBranchId={defaultBranchId}
           onClose={closeDialog}
-          onSave={async (data) => {
+          onSave={async (data, openIntakeAfter) => {
             const formattedPhone = data.phone.trim().replace(/\D/g, "");
             if (formattedPhone) {
               const isDuplicate = customers.some(
@@ -401,11 +415,15 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
               if (editing) {
                 await updateCustomer(editing.id, data);
                 toast.success("Customer updated");
+                closeDialog();
               } else {
-                await addCustomer(data);
+                const created = await addCustomer(data);
                 toast.success("Customer added");
+                closeDialog();
+                if (openIntakeAfter && created) {
+                  setIntakeCustomer(created);
+                }
               }
-              closeDialog();
             } catch (e: any) {
               toast.error(e.message || "Failed to save customer");
             }
@@ -436,6 +454,27 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
             setCreatedFrom("");
             setCreatedTo("");
           }}
+        />
+      )}
+
+      {intakeCustomer && (
+        <IntakeReceiptModal
+          isAdmin={isAdmin}
+          defaultBranchId={defaultBranchId}
+          initialCustomer={intakeCustomer}
+          onClose={() => setIntakeCustomer(null)}
+          onCreated={(receipt) => {
+            setIntakeCustomer(null);
+            setPrintingReceipt(receipt);
+          }}
+        />
+      )}
+
+      {printingReceipt && (
+        <IntakeReceiptPrintModal
+          receipt={printingReceipt}
+          branch={branches.find((b) => b.id === printingReceipt.branchId)}
+          onClose={() => setPrintingReceipt(null)}
         />
       )}
     </>
@@ -628,8 +667,9 @@ function CustomerDialog({
   initial: Customer | null;
   defaultBranchId: string;
   onClose: () => void;
-  onSave: (data: Omit<Customer, "id" | "createdAt">) => void;
+  onSave: (data: Omit<Customer, "id" | "createdAt">, openIntakeAfter?: boolean) => void;
 }) {
+  const [openIntakeAfter, setOpenIntakeAfter] = useState(false);
   const primaryPhone = parsePhone(initial?.phone);
   const alternatePhone = parsePhone(initial?.secondaryPhone);
   const [branchId, setBranchId] = useState(initial?.branchId ?? defaultBranchId);
@@ -659,20 +699,23 @@ function CustomerDialog({
       toast.error("Select a branch");
       return;
     }
-    onSave({
-      branchId,
-      isBusinessCustomer,
-      name: name.trim(),
-      phone: `${phoneCode} ${phone}`.trim(),
-      secondaryPhone: secondaryPhone ? `${secondaryCode} ${secondaryPhone}`.trim() : undefined,
-      email: email || undefined,
-      address: address || undefined,
-      notes: notes || undefined,
-      type,
-      openingBalanceAmount: Number(openingBalanceAmount) || 0,
-      balanceType,
-      balanceDate: balanceDate || undefined,
-    });
+    onSave(
+      {
+        branchId,
+        isBusinessCustomer,
+        name: name.trim(),
+        phone: `${phoneCode} ${phone}`.trim(),
+        secondaryPhone: secondaryPhone ? `${secondaryCode} ${secondaryPhone}`.trim() : undefined,
+        email: email || undefined,
+        address: address || undefined,
+        notes: notes || undefined,
+        type,
+        openingBalanceAmount: Number(openingBalanceAmount) || 0,
+        balanceType,
+        balanceDate: balanceDate || undefined,
+      },
+      openIntakeAfter,
+    );
   };
 
   return (
@@ -790,6 +833,18 @@ function CustomerDialog({
 
           <TextArea label="Address" value={address} onChange={setAddress} />
           <TextArea label="Notes" value={notes} onChange={setNotes} />
+
+          {!initial && (
+            <label className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={openIntakeAfter}
+                onChange={(e) => setOpenIntakeAfter(e.target.checked)}
+                className="size-4 rounded border-border"
+              />
+              Issue Device Intake Receipt (proof of phone received) right after saving
+            </label>
+          )}
 
           <button
             type="submit"

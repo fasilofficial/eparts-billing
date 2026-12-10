@@ -1,7 +1,9 @@
 import { useState } from "react";
 import logoUrl from "/logo.png";
 import { fmtDate, useStore, type Branch, type IntakeReceipt } from "@/lib/store";
-import { Printer, X } from "lucide-react";
+import { Printer, X, MessageCircle } from "lucide-react";
+import { toast } from "sonner";
+import { buildIntakeWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
 
 export function IntakeReceiptDocument({
   receipt,
@@ -276,6 +278,27 @@ export function IntakeReceiptPrintModal({
   branch?: Branch;
   onClose: () => void;
 }) {
+  const { shopSettings } = useStore();
+  const [sendingWa, setSendingWa] = useState(false);
+
+  const handleSendWhatsApp = async () => {
+    const phone = receipt.customerPhone || "";
+    if (!phone.trim()) {
+      toast.error("Customer phone number is missing on this receipt");
+      return;
+    }
+    setSendingWa(true);
+    try {
+      const msg = buildIntakeWhatsAppMessage(receipt, shopSettings.shopName);
+      await sendWhatsAppMessage(shopSettings, phone, msg);
+      toast.success("Intake receipt sent on WhatsApp");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send WhatsApp message");
+    } finally {
+      setSendingWa(false);
+    }
+  };
+
   return (
     <>
       <div className="print-only-wrapper">
@@ -295,6 +318,17 @@ export function IntakeReceiptPrintModal({
               Intake Receipt · {receipt.number}
             </div>
             <div className="flex items-center gap-2">
+              {receipt.customerPhone && shopSettings.waGatewayUrl && (
+                <button
+                  type="button"
+                  disabled={sendingWa}
+                  onClick={handleSendWhatsApp}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  <MessageCircle className="size-4" />
+                  {sendingWa ? "Sending..." : "WhatsApp"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => window.print()}

@@ -2,10 +2,30 @@ import { useState } from "react";
 import logoUrl from "/logo.png";
 import { fmtDate, fmtMoney, useStore, type Bill, type Branch } from "@/lib/store";
 import { ThermalReceiptDocument } from "./ThermalReceiptDocument";
+import { MessageCircle } from "lucide-react";
+import { toast } from "sonner";
+import { buildBillWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
 
 export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch }) {
-  const { shopSettings } = useStore();
+  const { shopSettings, customers } = useStore();
   const [format, setFormat] = useState<"a4" | "thermal">("a4");
+  const [sendingWa, setSendingWa] = useState(false);
+
+  const handleSendWhatsApp = async () => {
+    const cust = customers.find((c) => c.id === bill.customerId);
+    const phone = cust?.phone || window.prompt("Enter customer WhatsApp phone number:");
+    if (!phone?.trim()) return;
+    setSendingWa(true);
+    try {
+      const msg = buildBillWhatsAppMessage(bill, shopSettings.shopName);
+      await sendWhatsAppMessage(shopSettings, phone, msg);
+      toast.success("Bill sent on WhatsApp");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send WhatsApp message");
+    } finally {
+      setSendingWa(false);
+    }
+  };
 
   const companyName =
     shopSettings.shopName || import.meta.env.VITE_COMPANY_NAME || "E REPAIR INNOVATIVE";
@@ -19,7 +39,7 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-center print:hidden">
+      <div className="flex flex-wrap items-center justify-center gap-2 print:hidden">
         <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-xs">
           <button
             type="button"
@@ -44,6 +64,17 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
             80mm Thermal
           </button>
         </div>
+        {shopSettings.waGatewayUrl && (
+          <button
+            type="button"
+            disabled={sendingWa}
+            onClick={handleSendWhatsApp}
+            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            <MessageCircle className="size-3.5" />
+            {sendingWa ? "Sending..." : "Send WhatsApp"}
+          </button>
+        )}
       </div>
 
       {format === "thermal" ? (

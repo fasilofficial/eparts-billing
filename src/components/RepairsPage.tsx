@@ -1,10 +1,15 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/DashboardLayout";
 import { useStore, fmtDate, fmtMoney, type Repair, type RepairItem, type IntakeReceipt } from "@/lib/store";
-import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt, Link2, Phone, Lock, PackageCheck, Printer, Smartphone, ArrowRight } from "lucide-react";
+import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt, Link2, Phone, Lock, PackageCheck, Printer, Smartphone, ArrowRight, MessageCircle } from "lucide-react";
 import { PatternLockInput } from "./PatternLockInput";
 import { IntakeReceiptModal } from "./IntakeReceiptModal";
 import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
+import {
+  buildRepairStatusWhatsAppMessage,
+  buildTechnicianJobWhatsAppMessage,
+  sendWhatsAppMessage,
+} from "@/lib/whatsapp";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { supabase } from "@/lib/supabase";
@@ -101,6 +106,7 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
     updateIntakeReceipt,
     deleteIntakeReceipt,
     staff,
+    shopSettings,
   } = useStore();
   const confirm = useConfirm();
   const isAdmin = mode === "admin";
@@ -811,6 +817,25 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                                     items: nextItems,
                                   });
                                   toast.success(`Item marked ${quickStatus}`);
+                                  if (
+                                    shopSettings.waGatewayUrl &&
+                                    shopSettings.waAutoNotifyCustomer &&
+                                    (quickStatus === "Ready" || quickStatus === "Delivered")
+                                  ) {
+                                    const cust = customers.find((c) => c.id === repair.customerId);
+                                    if (cust?.phone) {
+                                      const trackUrl = `${window.location.origin}/track/${encodeURIComponent(repair.number)}`;
+                                      const msg = buildRepairStatusWhatsAppMessage(
+                                        repair,
+                                        { ...item, status: quickStatus },
+                                        shopSettings.shopName,
+                                        trackUrl,
+                                      );
+                                      sendWhatsAppMessage(shopSettings, cust.phone, msg)
+                                        .then(() => toast.success(`Customer notified on WhatsApp`))
+                                        .catch(() => {});
+                                    }
+                                  }
                                 } catch (e: any) {
                                   toast.error(e.message || "Failed to update status");
                                 }
@@ -820,6 +845,65 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                               Mark {quickStatus}
                             </button>
                           ),
+                      )}
+                      {shopSettings.waGatewayUrl && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const cust = customers.find((c) => c.id === repair.customerId);
+                              const phone = cust?.phone || window.prompt("Enter customer WhatsApp number:");
+                              if (!phone?.trim()) return;
+                              try {
+                                const trackUrl = `${window.location.origin}/track/${encodeURIComponent(repair.number)}`;
+                                const msg = buildRepairStatusWhatsAppMessage(
+                                  repair,
+                                  item,
+                                  shopSettings.shopName,
+                                  trackUrl,
+                                );
+                                await sendWhatsAppMessage(shopSettings, phone, msg);
+                                toast.success("Customer notified on WhatsApp");
+                              } catch (err: any) {
+                                toast.error(err.message || "Failed to send WhatsApp");
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition cursor-pointer"
+                            title="Send status update to customer on WhatsApp"
+                          >
+                            <MessageCircle className="size-3" /> Notify Customer
+                          </button>
+                          {item.assignedTo && item.assignedTo !== "Unassigned" && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const tech = staff.find(
+                                  (s) => s.id === item.assignedToId || s.name === item.assignedTo,
+                                );
+                                const phone =
+                                  tech?.phone ||
+                                  window.prompt(`Enter WhatsApp number for ${item.assignedTo}:`);
+                                if (!phone?.trim()) return;
+                                try {
+                                  const msg = buildTechnicianJobWhatsAppMessage(
+                                    repair,
+                                    item,
+                                    item.assignedTo,
+                                    shopSettings.shopName,
+                                  );
+                                  await sendWhatsAppMessage(shopSettings, phone, msg);
+                                  toast.success(`Technician ${item.assignedTo} notified on WhatsApp`);
+                                } catch (err: any) {
+                                  toast.error(err.message || "Failed to send WhatsApp");
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-50 dark:bg-sky-950/30 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-100 transition cursor-pointer"
+                              title="Send job details to assigned technician on WhatsApp"
+                            >
+                              <MessageCircle className="size-3" /> Notify Tech
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                     {item.photos && item.photos.length > 0 && (
@@ -929,6 +1013,23 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                     status: "Converted to Repair",
                     repairId: created.id,
                   });
+                }
+                if (created && shopSettings.waGatewayUrl && shopSettings.waAutoNotifyTech) {
+                  for (const item of created.items) {
+                    if (!item.assignedTo || item.assignedTo === "Unassigned") continue;
+                    const tech = staff.find(
+                      (s) => s.id === item.assignedToId || s.name === item.assignedTo,
+                    );
+                    if (tech?.phone) {
+                      const msg = buildTechnicianJobWhatsAppMessage(
+                        created,
+                        item,
+                        item.assignedTo,
+                        shopSettings.shopName,
+                      );
+                      sendWhatsAppMessage(shopSettings, tech.phone, msg).catch(() => {});
+                    }
+                  }
                 }
                 toast.success("Repair created");
               }

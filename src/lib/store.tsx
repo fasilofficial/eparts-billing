@@ -257,6 +257,10 @@ export interface ShopSettings {
   address: string;
   gstin?: string;
   logoUrl?: string;
+  waGatewayUrl?: string;
+  waApiKey?: string;
+  waAutoNotifyCustomer?: boolean;
+  waAutoNotifyTech?: boolean;
   updatedAt?: string;
 }
 
@@ -270,6 +274,10 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
     "ERepair Innovative|Shalom Building LIC Junction,|Pattom, Thiruvananthapuram,|Kerala. Pin 695004",
   gstin: "",
   logoUrl: "",
+  waGatewayUrl: "",
+  waApiKey: "",
+  waAutoNotifyCustomer: false,
+  waAutoNotifyTech: false,
 };
 
 export interface RepairItem {
@@ -1001,6 +1009,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             address: rawSettings.address || DEFAULT_SHOP_SETTINGS.address,
             gstin: rawSettings.gstin ?? "",
             logoUrl: rawSettings.logo_url ?? "",
+            waGatewayUrl: rawSettings.wa_gateway_url ?? "",
+            waApiKey: rawSettings.wa_api_key ?? "",
+            waAutoNotifyCustomer: Boolean(rawSettings.wa_auto_notify_customer),
+            waAutoNotifyTech: Boolean(rawSettings.wa_auto_notify_tech),
             updatedAt: rawSettings.updated_at ?? undefined,
           }
         : DEFAULT_SHOP_SETTINGS;
@@ -1834,7 +1846,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await refreshData();
     },
     updateShopSettings: async (patch) => {
-      const payload = {
+      const payload: Record<string, any> = {
         shop_name: patch.shopName ?? state.shopSettings.shopName,
         owner_name: patch.ownerName ?? state.shopSettings.ownerName ?? null,
         phone: patch.phone ?? state.shopSettings.phone ?? null,
@@ -1842,13 +1854,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         address: patch.address ?? state.shopSettings.address,
         gstin: patch.gstin ?? state.shopSettings.gstin ?? null,
         logo_url: patch.logoUrl ?? state.shopSettings.logoUrl ?? null,
+        wa_gateway_url: patch.waGatewayUrl ?? state.shopSettings.waGatewayUrl ?? null,
+        wa_api_key: patch.waApiKey ?? state.shopSettings.waApiKey ?? null,
+        wa_auto_notify_customer:
+          patch.waAutoNotifyCustomer ?? state.shopSettings.waAutoNotifyCustomer ?? false,
+        wa_auto_notify_tech:
+          patch.waAutoNotifyTech ?? state.shopSettings.waAutoNotifyTech ?? false,
         updated_at: new Date().toISOString(),
       };
       if (state.shopSettings.id) {
-        const { error } = await supabase
+        let { error } = await supabase
           .from("shop_settings")
           .update(payload)
           .eq("id", state.shopSettings.id);
+        if (error && error.message?.includes("wa_")) {
+          const {
+            wa_gateway_url,
+            wa_api_key,
+            wa_auto_notify_customer,
+            wa_auto_notify_tech,
+            ...basePayload
+          } = payload;
+          const retry = await supabase
+            .from("shop_settings")
+            .update(basePayload)
+            .eq("id", state.shopSettings.id);
+          error = retry.error;
+        }
         if (error) throw new Error(error.message);
       } else {
         const { error } = await supabase.from("shop_settings").insert([payload]);

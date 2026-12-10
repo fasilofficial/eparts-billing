@@ -121,14 +121,14 @@ export function IntakeReceiptModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             {isAdmin && (
-              <label className="grid gap-1.5">
+              <label className="grid min-w-0 gap-1.5">
                 <span className="text-xs uppercase tracking-wider text-muted-foreground">
                   Branch *
                 </span>
                 <select
                   value={branchId}
                   onChange={(e) => setBranchId(e.target.value)}
-                  className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                  className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
                 >
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -139,14 +139,14 @@ export function IntakeReceiptModal({
               </label>
             )}
 
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
                 Existing Customer (Optional)
               </span>
               <select
                 value={customerId}
                 onChange={(e) => handleSelectCustomer(e.target.value)}
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
               >
                 <option value="">-- Select or type below --</option>
                 {branchCustomers.map((c) => (
@@ -157,7 +157,7 @@ export function IntakeReceiptModal({
               </select>
             </label>
 
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
                 Customer Name *
               </span>
@@ -166,11 +166,11 @@ export function IntakeReceiptModal({
                 onChange={(e) => setCustomerName(e.target.value)}
                 required
                 placeholder="Customer name"
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
               />
             </label>
 
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
                 Customer Phone
               </span>
@@ -178,11 +178,11 @@ export function IntakeReceiptModal({
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="+91 ..."
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
               />
             </label>
 
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
                 Device Brand
               </span>
@@ -190,11 +190,11 @@ export function IntakeReceiptModal({
                 value={deviceBrand}
                 onChange={(e) => setDeviceBrand(e.target.value)}
                 placeholder="e.g. Apple, Samsung, Vivo"
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
               />
             </label>
 
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
                 Device Model *
               </span>
@@ -203,11 +203,11 @@ export function IntakeReceiptModal({
                 onChange={(e) => setDeviceModel(e.target.value)}
                 required
                 placeholder="e.g. iPhone 14 Pro, Galaxy S23"
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
               />
             </label>
 
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
                 Serial / IMEI (Optional)
               </span>
@@ -215,18 +215,18 @@ export function IntakeReceiptModal({
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
                 placeholder="IMEI or serial number"
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
               />
             </label>
 
-            <label className="grid gap-1.5">
+            <label className="grid min-w-0 gap-1.5">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">
                 Received By
               </span>
               <select
                 value={collectedBy}
                 onChange={(e) => setCollectedBy(e.target.value)}
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
+                className="w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-ink"
               >
                 <option value="">Select staff</option>
                 {branchStaff.map((s) => (

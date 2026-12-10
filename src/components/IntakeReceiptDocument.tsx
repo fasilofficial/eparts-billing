@@ -282,11 +282,13 @@ export function IntakeReceiptPrintModal({
   const [sendingWa, setSendingWa] = useState(false);
 
   const handleSendWhatsApp = async () => {
-    const phone = receipt.customerPhone || "";
-    if (!phone.trim()) {
-      toast.error("Customer phone number is missing on this receipt");
+    if (!shopSettings.waGatewayUrl?.trim()) {
+      toast.error("Connect Office WhatsApp in Settings first.");
       return;
     }
+    const phone =
+      receipt.customerPhone?.trim() || window.prompt("Enter customer WhatsApp phone number:")?.trim();
+    if (!phone) return;
     setSendingWa(true);
     try {
       const msg = buildIntakeWhatsAppMessage(receipt, shopSettings.shopName);
@@ -318,17 +320,15 @@ export function IntakeReceiptPrintModal({
               Intake Receipt · {receipt.number}
             </div>
             <div className="flex items-center gap-2">
-              {receipt.customerPhone && shopSettings.waGatewayUrl && (
-                <button
-                  type="button"
-                  disabled={sendingWa}
-                  onClick={handleSendWhatsApp}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-                >
-                  <MessageCircle className="size-4" />
-                  {sendingWa ? "Sending..." : "WhatsApp"}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={sendingWa}
+                onClick={handleSendWhatsApp}
+                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <MessageCircle className="size-4" />
+                {sendingWa ? "Sending..." : "Send WhatsApp"}
+              </button>
               <button
                 type="button"
                 onClick={() => window.print()}

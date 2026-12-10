@@ -12,6 +12,10 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
   const [sendingWa, setSendingWa] = useState(false);
 
   const handleSendWhatsApp = async () => {
+    if (!shopSettings.waGatewayUrl?.trim()) {
+      toast.error("Connect Office WhatsApp in Settings first.");
+      return;
+    }
     const cust = customers.find((c) => c.id === bill.customerId);
     const phone = cust?.phone || window.prompt("Enter customer WhatsApp phone number:");
     if (!phone?.trim()) return;
@@ -64,17 +68,15 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
             80mm Thermal
           </button>
         </div>
-        {shopSettings.waGatewayUrl && (
-          <button
-            type="button"
-            disabled={sendingWa}
-            onClick={handleSendWhatsApp}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            <MessageCircle className="size-3.5" />
-            {sendingWa ? "Sending..." : "Send WhatsApp"}
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={sendingWa}
+          onClick={handleSendWhatsApp}
+          className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+        >
+          <MessageCircle className="size-3.5" />
+          {sendingWa ? "Sending..." : "Send WhatsApp"}
+        </button>
       </div>
 
       {format === "thermal" ? (

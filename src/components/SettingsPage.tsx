@@ -33,6 +33,7 @@ export function SettingsPage() {
     Boolean(shopSettings.waAutoNotifyCustomer),
   );
   const [waAutoNotifyTech, setWaAutoNotifyTech] = useState(Boolean(shopSettings.waAutoNotifyTech));
+  const [waAutoSendIntake, setWaAutoSendIntake] = useState(Boolean(shopSettings.waAutoSendIntake));
   const [waStatus, setWaStatus] = useState<WhatsAppStatusResponse | null>(null);
   const [waBusy, setWaBusy] = useState(false);
   const [waTestPhone, setWaTestPhone] = useState("");
@@ -50,6 +51,7 @@ export function SettingsPage() {
     setWaApiKey(shopSettings.waApiKey || "");
     setWaAutoNotifyCustomer(Boolean(shopSettings.waAutoNotifyCustomer));
     setWaAutoNotifyTech(Boolean(shopSettings.waAutoNotifyTech));
+    setWaAutoSendIntake(Boolean(shopSettings.waAutoSendIntake));
   }, [shopSettings]);
 
   const refreshWaStatus = async (quiet = false) => {
@@ -109,6 +111,7 @@ export function SettingsPage() {
         waApiKey: waApiKey.trim(),
         waAutoNotifyCustomer,
         waAutoNotifyTech,
+        waAutoSendIntake,
       });
       setLogoFile(null);
       toast.success("Shop settings saved");
@@ -346,6 +349,7 @@ export function SettingsPage() {
                       waApiKey: waApiKey.trim(),
                       waAutoNotifyCustomer,
                       waAutoNotifyTech,
+                      waAutoSendIntake,
                     });
                     const s = await connectWhatsApp(waGatewayUrl, waApiKey);
                     setWaStatus(s);
@@ -407,6 +411,15 @@ export function SettingsPage() {
               className="size-4 rounded border-border"
             />
             Auto-notify technician when assigned a new repair job
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={waAutoSendIntake}
+              onChange={(e) => setWaAutoSendIntake(e.target.checked)}
+              className="size-4 rounded border-border"
+            />
+            Auto-send Device Intake Receipt to customer on WhatsApp when created
           </label>
         </div>
 

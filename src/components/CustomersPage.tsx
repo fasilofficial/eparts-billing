@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { IntakeReceiptModal } from "./IntakeReceiptModal";
 import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
+import { buildIntakeWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -36,6 +37,8 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
     customers,
     intakeReceipts,
     addCustomer,
+    addIntakeReceipt,
+    shopSettings,
     updateCustomer,
     deleteCustomer,
     deleteCustomers,
@@ -432,7 +435,7 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
             setIntakeCustomer(cust);
           }}
           onClose={closeDialog}
-          onSave={async (data, openIntakeAfter) => {
+          onSave={async (data, intakeDraft) => {
             const formattedPhone = data.phone.trim().replace(/\D/g, "");
             if (formattedPhone) {
               const isDuplicate = customers.some(
@@ -456,8 +459,39 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
                 const created = await addCustomer(data);
                 toast.success("Customer added");
                 closeDialog();
-                if (openIntakeAfter && created) {
-                  setIntakeCustomer(created);
+                if (intakeDraft?.enabled && created) {
+                  if (intakeDraft.deviceModel.trim()) {
+                    const receipt = await addIntakeReceipt({
+                      branchId: created.branchId,
+                      customerId: created.id,
+                      customerName: created.name,
+                      customerPhone: created.phone,
+                      deviceBrand: intakeDraft.deviceBrand.trim() || undefined,
+                      deviceModel: intakeDraft.deviceModel.trim(),
+                      conditionNotes: intakeDraft.conditionNotes.trim() || undefined,
+                      accessories: [],
+                      receivedAt: new Date().toISOString(),
+                    });
+                    toast.success(`Intake receipt ${receipt.number} created`);
+                    if (
+                      shopSettings.waGatewayUrl?.trim() &&
+                      (shopSettings.waAutoSendIntake || intakeDraft.sendWhatsApp) &&
+                      created.phone
+                    ) {
+                      try {
+                        const msg = buildIntakeWhatsAppMessage(receipt, shopSettings.shopName);
+                        await sendWhatsAppMessage(shopSettings, created.phone, msg);
+                        toast.success(`Intake receipt sent to ${created.phone} on WhatsApp`);
+                      } catch (waErr: any) {
+                        toast.error(waErr.message || "Receipt saved, but WhatsApp send failed");
+                      }
+                    }
+                    if (!intakeDraft.skipPrint) {
+                      setPrintingReceipt(receipt);
+                    }
+                  } else {
+                    setIntakeCustomer(created);
+                  }
                 }
               }
             } catch (e: any) {
@@ -709,9 +743,27 @@ function CustomerDialog({
   onPrintReceipt: (rec: IntakeReceipt) => void;
   onNewIntake: (cust: Customer) => void;
   onClose: () => void;
-  onSave: (data: Omit<Customer, "id" | "createdAt">, openIntakeAfter?: boolean) => void;
+  onSave: (
+    data: Omit<Customer, "id" | "createdAt">,
+    intakeDraft?: {
+      enabled: boolean;
+      deviceBrand: string;
+      deviceModel: string;
+      conditionNotes: string;
+      sendWhatsApp: boolean;
+      skipPrint: boolean;
+    },
+  ) => void;
 }) {
+  const { shopSettings } = useStore();
   const [openIntakeAfter, setOpenIntakeAfter] = useState(false);
+  const [intakeBrand, setIntakeBrand] = useState("");
+  const [intakeModel, setIntakeModel] = useState("");
+  const [intakeNote, setIntakeNote] = useState("");
+  const [intakeSendWa, setIntakeSendWa] = useState(true);
+  const [intakeSkipPrint, setIntakeSkipPrint] = useState(
+    Boolean(shopSettings.waGatewayUrl && shopSettings.waAutoSendIntake),
+  );
   const primaryPhone = parsePhone(initial?.phone);
   const alternatePhone = parsePhone(initial?.secondaryPhone);
   const [branchId, setBranchId] = useState(initial?.branchId ?? defaultBranchId);
@@ -756,7 +808,16 @@ function CustomerDialog({
         balanceType,
         balanceDate: balanceDate || undefined,
       },
-      openIntakeAfter,
+      openIntakeAfter
+        ? {
+            enabled: true,
+            deviceBrand: intakeBrand,
+            deviceModel: intakeModel,
+            conditionNotes: intakeNote,
+            sendWhatsApp: intakeSendWa,
+            skipPrint: intakeSkipPrint,
+          }
+        : undefined,
     );
   };
 
@@ -930,15 +991,59 @@ function CustomerDialog({
           )}
 
           {!initial && (
-            <label className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs cursor-pointer">
-              <input
-                type="checkbox"
-                checked={openIntakeAfter}
-                onChange={(e) => setOpenIntakeAfter(e.target.checked)}
-                className="size-4 rounded border-border"
-              />
-              Issue Device Intake Receipt (proof of phone received) right after saving
-            </label>
+            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-3">
+              <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={openIntakeAfter}
+                  onChange={(e) => setOpenIntakeAfter(e.target.checked)}
+                  className="size-4 rounded border-border"
+                />
+                Receive device & issue Intake Receipt (proof of phone received)
+              </label>
+              {openIntakeAfter && (
+                <div className="space-y-3 pt-2 border-t border-border/60">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field
+                      label="Device Brand"
+                      value={intakeBrand}
+                      onChange={setIntakeBrand}
+                    />
+                    <Field
+                      label="Device Model *"
+                      value={intakeModel}
+                      onChange={setIntakeModel}
+                      required={openIntakeAfter}
+                    />
+                  </div>
+                  <Field
+                    label="Condition / Initial Note"
+                    value={intakeNote}
+                    onChange={setIntakeNote}
+                  />
+                  <div className="flex flex-wrap gap-4 text-xs">
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={intakeSendWa}
+                        onChange={(e) => setIntakeSendWa(e.target.checked)}
+                        className="size-4 rounded border-border"
+                      />
+                      Auto-send receipt on WhatsApp
+                    </label>
+                    <label className="inline-flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={intakeSkipPrint}
+                        onChange={(e) => setIntakeSkipPrint(e.target.checked)}
+                        className="size-4 rounded border-border"
+                      />
+                      Skip print popup (WhatsApp only)
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
 
           <button

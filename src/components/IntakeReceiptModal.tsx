@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { X, MessageCircle, Printer } from "lucide-react";
 import { useStore, type Customer, type IntakeReceipt } from "@/lib/store";
+import { buildIntakeWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
 import { PatternLockInput } from "./PatternLockInput";
 
 const accessoryOptions = ["Battery", "Case", "SIM", "SD card", "Charger", "Other"];
@@ -19,7 +20,7 @@ export function IntakeReceiptModal({
   onClose: () => void;
   onCreated: (receipt: IntakeReceipt) => void;
 }) {
-  const { branches, customers, staff, addIntakeReceipt } = useStore();
+  const { branches, customers, staff, addIntakeReceipt, shopSettings } = useStore();
   const [branchId, setBranchId] = useState(initialCustomer?.branchId || defaultBranchId);
   const [customerId, setCustomerId] = useState(initialCustomer?.id || "");
   const [customerName, setCustomerName] = useState(initialCustomer?.name || "");
@@ -53,8 +54,7 @@ export function IntakeReceiptModal({
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const saveReceipt = async (mode: "print" | "whatsapp") => {
     if (!branchId) {
       toast.error("Please select a branch");
       return;
@@ -65,6 +65,14 @@ export function IntakeReceiptModal({
     }
     if (!deviceModel.trim()) {
       toast.error("Device model is required");
+      return;
+    }
+    if (mode === "whatsapp" && !shopSettings.waGatewayUrl?.trim()) {
+      toast.error("Connect Office WhatsApp in Settings first.");
+      return;
+    }
+    if (mode === "whatsapp" && !customerPhone.trim()) {
+      toast.error("Customer phone number is required to send on WhatsApp.");
       return;
     }
     setSaving(true);
@@ -84,12 +92,40 @@ export function IntakeReceiptModal({
         receivedAt: new Date().toISOString(),
       });
       toast.success(`Intake receipt ${receipt.number} created`);
-      onCreated(receipt);
+
+      const shouldSendWa =
+        mode === "whatsapp" ||
+        Boolean(
+          shopSettings.waGatewayUrl?.trim() &&
+            shopSettings.waAutoSendIntake &&
+            receipt.customerPhone?.trim(),
+        );
+
+      if (shouldSendWa && receipt.customerPhone?.trim()) {
+        try {
+          const msg = buildIntakeWhatsAppMessage(receipt, shopSettings.shopName);
+          await sendWhatsAppMessage(shopSettings, receipt.customerPhone, msg);
+          toast.success(`Intake receipt sent to ${receipt.customerPhone} on WhatsApp`);
+        } catch (waErr: any) {
+          toast.error(waErr.message || "Receipt saved, but WhatsApp send failed");
+        }
+      }
+
+      if (mode === "whatsapp") {
+        onClose();
+      } else {
+        onCreated(receipt);
+      }
     } catch (err: any) {
       toast.error(err.message || "Failed to create intake receipt");
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await saveReceipt("print");
   };
 
   return (
@@ -287,7 +323,7 @@ export function IntakeReceiptModal({
             />
           </label>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-border">
+          <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-border">
             <button
               type="button"
               onClick={onClose}
@@ -296,10 +332,20 @@ export function IntakeReceiptModal({
               Cancel
             </button>
             <button
+              type="button"
+              disabled={saving}
+              onClick={() => saveReceipt("whatsapp")}
+              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 text-white px-4 py-2 text-sm font-medium hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <MessageCircle className="size-4" />
+              {saving ? "Sending..." : "Save & Send WhatsApp"}
+            </button>
+            <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-ink text-paper px-5 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-ink text-paper px-5 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50"
             >
+              <Printer className="size-4" />
               {saving ? "Saving..." : "Save & Print Receipt"}
             </button>
           </div>

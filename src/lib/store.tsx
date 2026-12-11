@@ -261,6 +261,7 @@ export interface ShopSettings {
   waApiKey?: string;
   waAutoNotifyCustomer?: boolean;
   waAutoNotifyTech?: boolean;
+  waAutoSendIntake?: boolean;
   updatedAt?: string;
 }
 
@@ -278,6 +279,7 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   waApiKey: "",
   waAutoNotifyCustomer: false,
   waAutoNotifyTech: false,
+  waAutoSendIntake: false,
 };
 
 export interface RepairItem {
@@ -1013,6 +1015,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             waApiKey: rawSettings.wa_api_key ?? "",
             waAutoNotifyCustomer: Boolean(rawSettings.wa_auto_notify_customer),
             waAutoNotifyTech: Boolean(rawSettings.wa_auto_notify_tech),
+            waAutoSendIntake: Boolean(rawSettings.wa_auto_send_intake),
             updatedAt: rawSettings.updated_at ?? undefined,
           }
         : DEFAULT_SHOP_SETTINGS;
@@ -1860,6 +1863,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           patch.waAutoNotifyCustomer ?? state.shopSettings.waAutoNotifyCustomer ?? false,
         wa_auto_notify_tech:
           patch.waAutoNotifyTech ?? state.shopSettings.waAutoNotifyTech ?? false,
+        wa_auto_send_intake:
+          patch.waAutoSendIntake ?? state.shopSettings.waAutoSendIntake ?? false,
         updated_at: new Date().toISOString(),
       };
       if (state.shopSettings.id) {
@@ -1873,6 +1878,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             wa_api_key,
             wa_auto_notify_customer,
             wa_auto_notify_tech,
+            wa_auto_send_intake,
             ...basePayload
           } = payload;
           const retry = await supabase

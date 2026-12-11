@@ -26,9 +26,9 @@ export function ThermalReceiptDocument({ bill, branch }: { bill: Bill; branch?: 
             {line}
           </div>
         ))}
-        {shopSettings.phone && (
-          <div className="text-[10px] text-neutral-600">Tel: {shopSettings.phone}</div>
-        )}
+        <div className="text-[10px] text-neutral-600">
+          Tel: {shopSettings.phone || "+91 86065 18867"}
+        </div>
         {shopSettings.gstin && (
           <div className="text-[10px] text-neutral-600">GSTIN: {shopSettings.gstin}</div>
         )}

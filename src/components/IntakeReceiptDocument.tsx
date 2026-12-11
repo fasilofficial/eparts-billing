@@ -87,9 +87,9 @@ export function IntakeReceiptDocument({
                 {line}
               </div>
             ))}
-            {shopSettings.phone && (
-              <div className="text-[10px] text-neutral-600">Tel: {shopSettings.phone}</div>
-            )}
+            <div className="text-[10px] text-neutral-600">
+              Tel: {shopSettings.phone || "+91 86065 18867"}
+            </div>
           </div>
 
           <div className="my-2 border-t border-dashed border-neutral-400" />
@@ -186,7 +186,7 @@ export function IntakeReceiptDocument({
                     {addressLines.map((line: string, i: number) => (
                       <div key={i}>{line}</div>
                     ))}
-                    {shopSettings.phone && <div>Tel: {shopSettings.phone}</div>}
+                    <div>Tel: {shopSettings.phone || "+91 86065 18867"}</div>
                   </div>
                 </div>
               </div>

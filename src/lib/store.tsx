@@ -268,7 +268,7 @@ export interface ShopSettings {
 export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   shopName: import.meta.env.VITE_COMPANY_NAME || "E REPAIR INNOVATIVE",
   ownerName: "",
-  phone: "",
+  phone: "+91 86065 18867",
   email: "",
   address:
     import.meta.env.VITE_COMPANY_ADDRESS ||
@@ -1006,7 +1006,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             id: rawSettings.id,
             shopName: rawSettings.shop_name || DEFAULT_SHOP_SETTINGS.shopName,
             ownerName: rawSettings.owner_name ?? "",
-            phone: rawSettings.phone ?? "",
+            phone: rawSettings.phone || DEFAULT_SHOP_SETTINGS.phone,
             email: rawSettings.email ?? "",
             address: rawSettings.address || DEFAULT_SHOP_SETTINGS.address,
             gstin: rawSettings.gstin ?? "",

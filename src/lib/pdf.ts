@@ -43,10 +43,8 @@ export function generateIntakeReceiptPdfBase64(
     doc.text(line, 15, leftY);
     leftY += 4;
   }
-  if (shopSettings.phone) {
-    doc.text(`Tel: ${shopSettings.phone}`, 15, leftY);
-    leftY += 4;
-  }
+  doc.text(`Tel: ${shopSettings.phone || "+91 86065 18867"}`, 15, leftY);
+  leftY += 4;
 
   // Header right: Receipt meta
   doc.setTextColor(100);
@@ -180,10 +178,8 @@ export function generateInvoicePdfBase64(
     doc.text(line, 15, leftY);
     leftY += 4;
   }
-  if (shopSettings.phone) {
-    doc.text(`Tel: ${shopSettings.phone}`, 15, leftY);
-    leftY += 4;
-  }
+  doc.text(`Tel: ${shopSettings.phone || "+91 86065 18867"}`, 15, leftY);
+  leftY += 4;
   if (shopSettings.gstin) {
     doc.text(`GSTIN: ${shopSettings.gstin}`, 15, leftY);
     leftY += 4;

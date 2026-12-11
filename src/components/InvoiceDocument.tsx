@@ -127,7 +127,7 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
                     {addressLines.map((line: string, i: number) => (
                       <div key={i}>{line}</div>
                     ))}
-                    {shopSettings.phone && <div>Tel: {shopSettings.phone}</div>}
+                    <div>Tel: {shopSettings.phone || "+91 86065 18867"}</div>
                     {shopSettings.gstin && <div>GSTIN: {shopSettings.gstin}</div>}
                   </div>
                 </div>

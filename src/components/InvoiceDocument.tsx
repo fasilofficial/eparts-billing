@@ -4,7 +4,8 @@ import { fmtDate, fmtMoney, useStore, type Bill, type Branch } from "@/lib/store
 import { ThermalReceiptDocument } from "./ThermalReceiptDocument";
 import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
-import { buildBillWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
+import { sendWhatsAppDocument } from "@/lib/whatsapp";
+import { generateInvoicePdfBase64 } from "@/lib/pdf";
 
 export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch }) {
   const { shopSettings, customers } = useStore();
@@ -42,9 +43,13 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
     if (!phone?.trim()) return;
     setSendingWa(true);
     try {
-      const msg = buildBillWhatsAppMessage(bill, shopSettings.shopName);
-      await sendWhatsAppMessage(shopSettings, phone, msg);
-      toast.success("Bill sent on WhatsApp");
+      const base64 = generateInvoicePdfBase64(bill, shopSettings, branch, customer);
+      await sendWhatsAppDocument(shopSettings, phone, {
+        base64,
+        filename: `${bill.number}.pdf`,
+        caption: `${shopSettings.shopName} — Invoice ${bill.number}`,
+      });
+      toast.success("Bill PDF sent on WhatsApp");
     } catch (err: any) {
       toast.error(err.message || "Failed to send WhatsApp message");
     } finally {

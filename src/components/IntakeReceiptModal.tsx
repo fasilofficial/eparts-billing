@@ -2,7 +2,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { X, MessageCircle, Printer } from "lucide-react";
 import { useStore, type Customer, type IntakeReceipt } from "@/lib/store";
-import { buildIntakeWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
+import { sendWhatsAppDocument } from "@/lib/whatsapp";
+import { generateIntakeReceiptPdfBase64 } from "@/lib/pdf";
 import { PatternLockInput } from "./PatternLockInput";
 
 const accessoryOptions = ["Battery", "Case", "SIM", "SD card", "Charger", "Other"];
@@ -103,11 +104,16 @@ export function IntakeReceiptModal({
 
       if (shouldSendWa && receipt.customerPhone?.trim()) {
         try {
-          const msg = buildIntakeWhatsAppMessage(receipt, shopSettings.shopName);
-          await sendWhatsAppMessage(shopSettings, receipt.customerPhone, msg);
-          toast.success(`Intake receipt sent to ${receipt.customerPhone} on WhatsApp`);
+          const branch = branches.find((b) => b.id === receipt.branchId);
+          const base64 = generateIntakeReceiptPdfBase64(receipt, shopSettings, branch);
+          await sendWhatsAppDocument(shopSettings, receipt.customerPhone, {
+            base64,
+            filename: `${receipt.number}.pdf`,
+            caption: `${shopSettings.shopName} — Device Intake Receipt (${receipt.number})`,
+          });
+          toast.success(`Intake receipt PDF sent to ${receipt.customerPhone} on WhatsApp`);
         } catch (waErr: any) {
-          toast.error(waErr.message || "Receipt saved, but WhatsApp send failed");
+          toast.error(waErr.message || "Receipt saved, but WhatsApp PDF send failed");
         }
       }
 

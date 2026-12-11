@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { IntakeReceiptModal } from "./IntakeReceiptModal";
 import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
-import { buildIntakeWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
+import { sendWhatsAppDocument } from "@/lib/whatsapp";
+import { generateIntakeReceiptPdfBase64 } from "@/lib/pdf";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -479,11 +480,16 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
                       created.phone
                     ) {
                       try {
-                        const msg = buildIntakeWhatsAppMessage(receipt, shopSettings.shopName);
-                        await sendWhatsAppMessage(shopSettings, created.phone, msg);
-                        toast.success(`Intake receipt sent to ${created.phone} on WhatsApp`);
+                        const branch = branches.find((b) => b.id === receipt.branchId);
+                        const base64 = generateIntakeReceiptPdfBase64(receipt, shopSettings, branch);
+                        await sendWhatsAppDocument(shopSettings, created.phone, {
+                          base64,
+                          filename: `${receipt.number}.pdf`,
+                          caption: `${shopSettings.shopName} — Device Intake Receipt (${receipt.number})`,
+                        });
+                        toast.success(`Intake receipt PDF sent to ${created.phone} on WhatsApp`);
                       } catch (waErr: any) {
-                        toast.error(waErr.message || "Receipt saved, but WhatsApp send failed");
+                        toast.error(waErr.message || "Receipt saved, but WhatsApp PDF send failed");
                       }
                     }
                     if (!intakeDraft.skipPrint) {

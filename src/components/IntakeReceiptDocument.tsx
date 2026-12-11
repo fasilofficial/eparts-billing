@@ -3,7 +3,8 @@ import logoUrl from "/logo.png";
 import { fmtDate, useStore, type Branch, type IntakeReceipt } from "@/lib/store";
 import { Printer, X, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
-import { buildIntakeWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
+import { sendWhatsAppDocument } from "@/lib/whatsapp";
+import { generateIntakeReceiptPdfBase64 } from "@/lib/pdf";
 
 export function IntakeReceiptDocument({
   receipt,
@@ -298,9 +299,13 @@ export function IntakeReceiptPrintModal({
     if (!phone) return;
     setSendingWa(true);
     try {
-      const msg = buildIntakeWhatsAppMessage(receipt, shopSettings.shopName);
-      await sendWhatsAppMessage(shopSettings, phone, msg);
-      toast.success("Intake receipt sent on WhatsApp");
+      const base64 = generateIntakeReceiptPdfBase64(receipt, shopSettings, branch);
+      await sendWhatsAppDocument(shopSettings, phone, {
+        base64,
+        filename: `${receipt.number}.pdf`,
+        caption: `${shopSettings.shopName} — Device Intake Receipt (${receipt.number})`,
+      });
+      toast.success("Intake receipt PDF sent on WhatsApp");
     } catch (err: any) {
       toast.error(err.message || "Failed to send WhatsApp message");
     } finally {

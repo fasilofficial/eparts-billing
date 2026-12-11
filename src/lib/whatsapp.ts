@@ -72,6 +72,26 @@ export function sendWhatsAppMessage(
   );
 }
 
+export function sendWhatsAppDocument(
+  settings: Pick<ShopSettings, "waGatewayUrl" | "waApiKey">,
+  to: string,
+  doc: { base64: string; filename: string; mimetype?: string; caption?: string },
+) {
+  return waRequest<{ ok: boolean; id: string | null; to: string }>(
+    settings.waGatewayUrl,
+    settings.waApiKey,
+    "/send-document",
+    "POST",
+    {
+      to,
+      base64: doc.base64,
+      filename: doc.filename,
+      mimetype: doc.mimetype || "application/pdf",
+      caption: doc.caption,
+    },
+  );
+}
+
 export function buildIntakeWhatsAppMessage(receipt: IntakeReceipt, shopName: string) {
   const device = [receipt.deviceBrand, receipt.deviceModel].filter(Boolean).join(" ");
   const lines = [

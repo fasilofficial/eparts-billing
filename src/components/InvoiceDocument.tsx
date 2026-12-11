@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import logoUrl from "/logo.png";
 import { fmtDate, fmtMoney, useStore, type Bill, type Branch } from "@/lib/store";
 import { ThermalReceiptDocument } from "./ThermalReceiptDocument";
@@ -8,8 +8,29 @@ import { buildBillWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp";
 
 export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch }) {
   const { shopSettings, customers } = useStore();
-  const [format, setFormat] = useState<"a4" | "thermal">("a4");
+  const customer = customers.find((c) => c.id === bill.customerId);
+  const [format, setFormat] = useState<"a4" | "thermal">(() => {
+    if (typeof window === "undefined") return "a4";
+    return (localStorage.getItem("eparts-invoice-format") as "a4" | "thermal") || "a4";
+  });
   const [sendingWa, setSendingWa] = useState(false);
+
+  useEffect(() => {
+    const onSync = () => {
+      const saved = (localStorage.getItem("eparts-invoice-format") as "a4" | "thermal") || "a4";
+      setFormat(saved);
+    };
+    window.addEventListener("eparts-invoice-format-change", onSync);
+    return () => window.removeEventListener("eparts-invoice-format-change", onSync);
+  }, []);
+
+  const changeFormat = (next: "a4" | "thermal") => {
+    setFormat(next);
+    try {
+      localStorage.setItem("eparts-invoice-format", next);
+      window.dispatchEvent(new CustomEvent("eparts-invoice-format-change"));
+    } catch {}
+  };
 
   const handleSendWhatsApp = async () => {
     if (!shopSettings.waGatewayUrl?.trim()) {
@@ -47,7 +68,7 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
         <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-xs">
           <button
             type="button"
-            onClick={() => setFormat("a4")}
+            onClick={() => changeFormat("a4")}
             className={`rounded px-3 py-1 transition ${
               format === "a4"
                 ? "bg-card text-foreground shadow-sm font-medium"
@@ -58,7 +79,7 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
           </button>
           <button
             type="button"
-            onClick={() => setFormat("thermal")}
+            onClick={() => changeFormat("thermal")}
             className={`rounded px-3 py-1 transition ${
               format === "thermal"
                 ? "bg-card text-foreground shadow-sm font-medium"
@@ -130,7 +151,12 @@ export function InvoiceDocument({ bill, branch }: { bill: Bill; branch?: Branch 
               <div>
                 <div className="uppercase tracking-widest text-neutral-500">Billed to</div>
                 <div className="mt-1.5 font-medium">{bill.customer || "Walk-in customer"}</div>
-                <div className="text-neutral-600">{bill.paymentMethod}</div>
+                {customer?.phone && <div className="text-neutral-600">{customer.phone}</div>}
+                {customer?.email && <div className="text-neutral-600">{customer.email}</div>}
+                {customer?.address && (
+                  <div className="text-neutral-600 whitespace-pre-line">{customer.address}</div>
+                )}
+                <div className="text-neutral-600 mt-0.5">Payment: {bill.paymentMethod}</div>
               </div>
             </div>
 

@@ -2,7 +2,8 @@ import logoUrl from "/logo.png";
 import { fmtDate, fmtMoney, useStore, type Bill, type Branch } from "@/lib/store";
 
 export function ThermalReceiptDocument({ bill, branch }: { bill: Bill; branch?: Branch }) {
-  const { shopSettings } = useStore();
+  const { shopSettings, customers } = useStore();
+  const customer = customers.find((c) => c.id === bill.customerId);
   const companyName = shopSettings.shopName || "E REPAIR INNOVATIVE";
   const addressLines = (shopSettings.address || "").split("|").filter(Boolean);
   const logoSrc = shopSettings.logoUrl || logoUrl;
@@ -49,6 +50,18 @@ export function ThermalReceiptDocument({ bill, branch }: { bill: Bill; branch?: 
           <span className="text-neutral-600">Customer:</span>
           <span className="truncate max-w-[160px]">{bill.customer || "Walk-in Customer"}</span>
         </div>
+        {customer?.phone && (
+          <div className="flex justify-between">
+            <span className="text-neutral-600">Phone:</span>
+            <span>{customer.phone}</span>
+          </div>
+        )}
+        {customer?.address && (
+          <div className="flex justify-between gap-2">
+            <span className="text-neutral-600 shrink-0">Address:</span>
+            <span className="text-right">{customer.address}</span>
+          </div>
+        )}
         <div className="flex justify-between">
           <span className="text-neutral-600">Payment:</span>
           <span>{bill.paymentMethod}</span>

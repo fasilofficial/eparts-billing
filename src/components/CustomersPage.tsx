@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Check,
   Smartphone,
+  Printer,
 } from "lucide-react";
 import { IntakeReceiptModal } from "./IntakeReceiptModal";
 import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
@@ -33,6 +34,7 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
     session,
     branches,
     customers,
+    intakeReceipts,
     addCustomer,
     updateCustomer,
     deleteCustomer,
@@ -286,6 +288,7 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
           const branch = branches.find((b) => b.id === customer.branchId);
           const Icon = customer.isBusinessCustomer ? Building2 : UserRound;
           const isSelected = selectedIds.includes(customer.id);
+          const customerReceipts = intakeReceipts.filter((r) => r.customerId === customer.id);
           return (
             <article
               key={customer.id}
@@ -321,6 +324,28 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
                     <div className="mt-2 text-xs text-muted-foreground">
                       {branch?.name ?? "Unknown branch"} · Added {fmtDate(customer.createdAt)}
                     </div>
+                    {customerReceipts.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {customerReceipts.map((rec) => (
+                          <button
+                            key={rec.id}
+                            type="button"
+                            onClick={() => setPrintingReceipt(rec)}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs hover:bg-accent transition cursor-pointer"
+                            title="View, print, or send intake receipt on WhatsApp"
+                          >
+                            <Printer className="size-3 text-muted-foreground" />
+                            <span className="font-mono font-semibold">{rec.number}</span>
+                            <span className="text-muted-foreground">
+                              · {[rec.deviceBrand, rec.deviceModel].filter(Boolean).join(" ")}
+                            </span>
+                            <span className="rounded bg-card px-1.5 py-0.5 text-[10px] border border-border">
+                              {rec.status}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-start justify-between gap-3 sm:block sm:text-right">
@@ -395,6 +420,17 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
           branches={branches}
           initial={editing}
           defaultBranchId={defaultBranchId}
+          customerReceipts={
+            editing ? intakeReceipts.filter((r) => r.customerId === editing.id) : []
+          }
+          onPrintReceipt={(rec) => {
+            closeDialog();
+            setPrintingReceipt(rec);
+          }}
+          onNewIntake={(cust) => {
+            closeDialog();
+            setIntakeCustomer(cust);
+          }}
           onClose={closeDialog}
           onSave={async (data, openIntakeAfter) => {
             const formattedPhone = data.phone.trim().replace(/\D/g, "");
@@ -659,6 +695,9 @@ function CustomerDialog({
   branches,
   initial,
   defaultBranchId,
+  customerReceipts,
+  onPrintReceipt,
+  onNewIntake,
   onClose,
   onSave,
 }: {
@@ -666,6 +705,9 @@ function CustomerDialog({
   branches: { id: string; name: string }[];
   initial: Customer | null;
   defaultBranchId: string;
+  customerReceipts: IntakeReceipt[];
+  onPrintReceipt: (rec: IntakeReceipt) => void;
+  onNewIntake: (cust: Customer) => void;
   onClose: () => void;
   onSave: (data: Omit<Customer, "id" | "createdAt">, openIntakeAfter?: boolean) => void;
 }) {
@@ -833,6 +875,59 @@ function CustomerDialog({
 
           <TextArea label="Address" value={address} onChange={setAddress} />
           <TextArea label="Notes" value={notes} onChange={setNotes} />
+
+          {initial && (
+            <div className="rounded-lg border border-border bg-muted/20 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                  Device Intake Receipts ({customerReceipts.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNewIntake(initial)}
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-accent transition cursor-pointer"
+                >
+                  <Smartphone className="size-3" /> Receive Device
+                </button>
+              </div>
+              {customerReceipts.length === 0 ? (
+                <div className="text-xs text-muted-foreground">
+                  No device intake receipts recorded for this customer yet.
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {customerReceipts.map((rec) => (
+                    <div
+                      key={rec.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono font-semibold">{rec.number}</span>
+                        <span className="mx-1.5 text-muted-foreground">·</span>
+                        <span className="font-medium">
+                          {[rec.deviceBrand, rec.deviceModel].filter(Boolean).join(" ")}
+                        </span>
+                        <span className="mx-1.5 text-muted-foreground">·</span>
+                        <span className="text-muted-foreground">{fmtDate(rec.receivedAt)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded border border-border bg-muted/50 px-2 py-0.5 text-[10px] font-medium">
+                          {rec.status}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onPrintReceipt(rec)}
+                          className="inline-flex items-center gap-1 rounded bg-ink text-paper px-2.5 py-1 text-[11px] font-medium hover:opacity-90 cursor-pointer"
+                        >
+                          <Printer className="size-3" /> View / Print
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {!initial && (
             <label className="inline-flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs cursor-pointer">

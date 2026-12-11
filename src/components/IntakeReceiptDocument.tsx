@@ -8,12 +8,18 @@ import { buildIntakeWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp"
 export function IntakeReceiptDocument({
   receipt,
   branch,
+  format: controlledFormat,
+  onFormatChange,
 }: {
   receipt: IntakeReceipt;
   branch?: Branch;
+  format?: "a4" | "thermal";
+  onFormatChange?: (next: "a4" | "thermal") => void;
 }) {
   const { shopSettings } = useStore();
-  const [format, setFormat] = useState<"a4" | "thermal">("thermal");
+  const [internalFormat, setInternalFormat] = useState<"a4" | "thermal">("thermal");
+  const format = controlledFormat ?? internalFormat;
+  const setFormat = onFormatChange ?? setInternalFormat;
 
   const companyName =
     shopSettings.shopName || import.meta.env.VITE_COMPANY_NAME || "E REPAIR INNOVATIVE";
@@ -280,6 +286,7 @@ export function IntakeReceiptPrintModal({
 }) {
   const { shopSettings } = useStore();
   const [sendingWa, setSendingWa] = useState(false);
+  const [format, setFormat] = useState<"a4" | "thermal">("thermal");
 
   const handleSendWhatsApp = async () => {
     if (!shopSettings.waGatewayUrl?.trim()) {
@@ -304,7 +311,12 @@ export function IntakeReceiptPrintModal({
   return (
     <>
       <div className="print-only-wrapper">
-        <IntakeReceiptDocument receipt={receipt} branch={branch} />
+        <IntakeReceiptDocument
+          receipt={receipt}
+          branch={branch}
+          format={format}
+          onFormatChange={setFormat}
+        />
       </div>
 
       <div
@@ -346,7 +358,12 @@ export function IntakeReceiptPrintModal({
               </button>
             </div>
           </div>
-          <IntakeReceiptDocument receipt={receipt} branch={branch} />
+          <IntakeReceiptDocument
+            receipt={receipt}
+            branch={branch}
+            format={format}
+            onFormatChange={setFormat}
+          />
         </div>
       </div>
     </>

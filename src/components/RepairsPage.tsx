@@ -369,9 +369,42 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
       />
 
       {(() => {
+        const hasExistingRepair = (rec: IntakeReceipt) => {
+          if (rec.repairId && repairs.some((r) => r.id === rec.repairId)) return true;
+          const recTime = new Date(rec.receivedAt || rec.createdAt).getTime();
+          const recDay = new Date(rec.receivedAt || rec.createdAt).toDateString();
+          const recName = rec.customerName.trim().toLowerCase();
+          const recModel = rec.deviceModel.trim().toLowerCase();
+          return repairs.some((r) => {
+            if (r.branchId !== rec.branchId) return false;
+            const sameCustomer =
+              (rec.customerId && r.customerId === rec.customerId) ||
+              r.customerName.trim().toLowerCase() === recName;
+            if (!sameCustomer) return false;
+            const repairTime = new Date(r.entryDate || r.createdAt).getTime();
+            const sameOrLater =
+              repairTime >= recTime - 3600_000 ||
+              new Date(r.entryDate || r.createdAt).toDateString() === recDay;
+            if (!sameOrLater) return false;
+            return r.items.some((it) => {
+              const itemModel = `${it.brand} ${it.item}`.trim().toLowerCase();
+              const modelMatch =
+                !recModel ||
+                itemModel.includes(recModel) ||
+                recModel.includes(it.item.trim().toLowerCase());
+              const serialMatch =
+                rec.serialNumber &&
+                it.serialNumber &&
+                it.serialNumber.trim().toLowerCase() === rec.serialNumber.trim().toLowerCase();
+              return modelMatch || Boolean(serialMatch);
+            });
+          });
+        };
+
         const pendingIntakes = intakeReceipts.filter(
           (rec) =>
             rec.status === "Pending Inspection" &&
+            !hasExistingRepair(rec) &&
             (isAdmin ? branchFilter === "all" || rec.branchId === branchFilter : rec.branchId === session?.branchId),
         );
         if (pendingIntakes.length === 0) return null;

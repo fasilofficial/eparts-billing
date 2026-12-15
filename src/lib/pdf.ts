@@ -15,6 +15,65 @@ function formatPdfMoney(n: number) {
   })}`;
 }
 
+/**
+ * Renders Unicode text (e.g. Malayalam) onto a high-DPI offscreen canvas
+ * and embeds it into jsPDF so non-ASCII scripts render crisply.
+ */
+function addUnicodeTextBlockToPdf(
+  doc: jsPDF,
+  text: string,
+  xMm: number,
+  yMm: number,
+  widthMm: number,
+  fontSizePx = 28,
+): number {
+  if (typeof document === "undefined" || !text.trim()) return 0;
+  const scale = 3;
+  const pxPerMm = 3.7795 * scale;
+  const canvasWidth = Math.round(widthMm * pxPerMm);
+  const lineHeightPx = Math.round(fontSizePx * 1.45);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = canvasWidth;
+  canvas.height = 100;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return 0;
+
+  const fontSpec = `${fontSizePx}px "Noto Sans Malayalam", "Malayalam MN", "Kartika", system-ui, sans-serif`;
+  ctx.font = fontSpec;
+
+  const lines: string[] = [];
+  for (const para of text.split("\n")) {
+    const words = para.split(" ");
+    let current = "";
+    for (const word of words) {
+      const test = current ? `${current} ${word}` : word;
+      if (ctx.measureText(test).width > canvasWidth - 8 && current) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = test;
+      }
+    }
+    lines.push(current);
+  }
+
+  const totalHeightPx = Math.max(lineHeightPx, lines.length * lineHeightPx + 8);
+  canvas.height = totalHeightPx;
+  ctx.font = fontSpec;
+  ctx.fillStyle = "#333333";
+  ctx.textBaseline = "top";
+
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, 0, idx * lineHeightPx);
+  });
+
+  const heightMm = totalHeightPx / pxPerMm;
+  const imgData = canvas.toDataURL("image/png");
+  doc.addImage(imgData, "PNG", xMm, yMm, widthMm, heightMm);
+  return heightMm;
+}
+
 export function generateIntakeReceiptPdfBase64(
   receipt: IntakeReceipt,
   shopSettings: ShopSettings,
@@ -127,17 +186,47 @@ export function generateIntakeReceiptPdfBase64(
 
   doc.setDrawColor(210);
   doc.roundedRect(15, boxStartY, 180, y - boxStartY + 3, 2, 2);
-  y += 12;
+  y += 10;
 
-  // Disclaimer
-  doc.setFontSize(8.5);
-  doc.setTextColor(90);
-  const disclaimer = doc.splitTextToSize(
-    "Note: This receipt serves as proof that the above device has been received for diagnostic inspection. Exact repair issues, parts required, and final cost estimate will be communicated after inspection. Please present this receipt when collecting your device.",
-    174,
-  );
-  doc.text(disclaimer, 18, y);
-  y += disclaimer.length * 4.5 + 22;
+  // Terms & Conditions (English + Malayalam)
+  const termsEn = (shopSettings.intakeTermsEn || "").trim();
+  const termsMl = (shopSettings.intakeTermsMl || "").trim();
+  if (termsEn || termsMl) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(30);
+    doc.text("TERMS & CONDITIONS", 15, y);
+    y += 5;
+
+    if (termsEn) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(70);
+      const wrappedEn = doc.splitTextToSize(termsEn, 180);
+      doc.text(wrappedEn, 15, y);
+      y += wrappedEn.length * 3.8 + 4;
+    }
+
+    if (termsMl) {
+      const mlHeight = addUnicodeTextBlockToPdf(doc, termsMl, 15, y, 180, 26);
+      y += mlHeight + 6;
+    }
+  } else {
+    doc.setFontSize(8.5);
+    doc.setTextColor(90);
+    const disclaimer = doc.splitTextToSize(
+      "Note: This receipt serves as proof that the above device has been received for diagnostic inspection. Please present this receipt when collecting your device.",
+      174,
+    );
+    doc.text(disclaimer, 18, y);
+    y += disclaimer.length * 4.5 + 10;
+  }
+
+  y += 12;
+  if (y > 270) {
+    doc.addPage();
+    y = 30;
+  }
 
   // Signatures
   doc.setDrawColor(180);

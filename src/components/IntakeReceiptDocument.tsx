@@ -32,6 +32,8 @@ export function IntakeReceiptDocument({
     .split("|")
     .filter(Boolean);
   const logoSrc = shopSettings.logoUrl || logoUrl;
+  const termsEn = (shopSettings.intakeTermsEn || "").trim();
+  const termsMl = (shopSettings.intakeTermsMl || "").trim();
   const receivedDateTime = new Date(receipt.receivedAt || receipt.createdAt).toLocaleString(
     "en-IN",
     {
@@ -161,10 +163,19 @@ export function IntakeReceiptDocument({
 
           <div className="my-2.5 border-t border-dashed border-neutral-400" />
 
-          <div className="text-[9px] text-neutral-600 text-center leading-relaxed">
-            Device received for inspection. Repair estimate and timeline will be confirmed after
-            diagnosis. Please present this receipt when collecting your device.
-          </div>
+          {(termsEn || termsMl) && (
+            <div className="space-y-1.5 text-[8.5px] text-neutral-700 leading-snug">
+              <div className="font-bold uppercase tracking-wider text-center text-[9px]">
+                Terms &amp; Conditions
+              </div>
+              {termsEn && <div className="whitespace-pre-line">{termsEn}</div>}
+              {termsMl && (
+                <div className="whitespace-pre-line pt-1 border-t border-dotted border-neutral-300 font-sans text-[9px]">
+                  {termsMl}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className="mx-auto w-full max-w-2xl bg-white text-black border border-border print-area">
@@ -254,13 +265,20 @@ export function IntakeReceiptDocument({
               </div>
             </div>
 
-            {/* Disclaimer */}
-            <div className="rounded-md bg-neutral-50 border border-neutral-200 p-3 text-[11px] text-neutral-600 leading-relaxed">
-              <strong>Note:</strong> This receipt serves as proof that the above device has been
-              received for diagnostic inspection. Exact repair issues, parts required, and final
-              cost estimate will be communicated after inspection. Please present this receipt when
-              collecting your device.
-            </div>
+            {/* Terms & Conditions (English & Malayalam) */}
+            {(termsEn || termsMl) && (
+              <div className="rounded-md bg-neutral-50 border border-neutral-200 p-3.5 space-y-2 text-[10.5px] text-neutral-700 leading-relaxed">
+                <div className="font-bold uppercase tracking-wider text-neutral-900 text-[11px]">
+                  Terms &amp; Conditions
+                </div>
+                {termsEn && <div className="whitespace-pre-line">{termsEn}</div>}
+                {termsMl && (
+                  <div className="whitespace-pre-line pt-2 border-t border-neutral-200 text-[11px]">
+                    {termsMl}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Signatures */}
             <div className="pt-8 grid grid-cols-2 gap-8 text-xs text-neutral-500">

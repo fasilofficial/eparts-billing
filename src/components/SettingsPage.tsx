@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/DashboardLayout";
-import { useStore } from "@/lib/store";
+import { useStore, DEFAULT_INTAKE_TERMS_EN, DEFAULT_INTAKE_TERMS_ML } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { applyTheme, getSavedTheme, THEME_OPTIONS, type AppTheme } from "@/lib/theme";
 import {
@@ -34,6 +34,12 @@ export function SettingsPage() {
   );
   const [waAutoNotifyTech, setWaAutoNotifyTech] = useState(Boolean(shopSettings.waAutoNotifyTech));
   const [waAutoSendIntake, setWaAutoSendIntake] = useState(Boolean(shopSettings.waAutoSendIntake));
+  const [intakeTermsEn, setIntakeTermsEn] = useState(
+    shopSettings.intakeTermsEn ?? DEFAULT_INTAKE_TERMS_EN,
+  );
+  const [intakeTermsMl, setIntakeTermsMl] = useState(
+    shopSettings.intakeTermsMl ?? DEFAULT_INTAKE_TERMS_ML,
+  );
   const [waStatus, setWaStatus] = useState<WhatsAppStatusResponse | null>(null);
   const [waBusy, setWaBusy] = useState(false);
   const [waTestPhone, setWaTestPhone] = useState("");
@@ -52,6 +58,8 @@ export function SettingsPage() {
     setWaAutoNotifyCustomer(Boolean(shopSettings.waAutoNotifyCustomer));
     setWaAutoNotifyTech(Boolean(shopSettings.waAutoNotifyTech));
     setWaAutoSendIntake(Boolean(shopSettings.waAutoSendIntake));
+    setIntakeTermsEn(shopSettings.intakeTermsEn ?? DEFAULT_INTAKE_TERMS_EN);
+    setIntakeTermsMl(shopSettings.intakeTermsMl ?? DEFAULT_INTAKE_TERMS_ML);
   }, [shopSettings]);
 
   const refreshWaStatus = async (quiet = false) => {
@@ -112,6 +120,8 @@ export function SettingsPage() {
         waAutoNotifyCustomer,
         waAutoNotifyTech,
         waAutoSendIntake,
+        intakeTermsEn: intakeTermsEn.trim(),
+        intakeTermsMl: intakeTermsMl.trim(),
       });
       setLogoFile(null);
       toast.success("Shop settings saved");
@@ -238,6 +248,38 @@ export function SettingsPage() {
                 </button>
               )}
             </div>
+          </div>
+
+          <div className="space-y-4 pt-3 border-t border-border">
+            <h3 className="font-display text-lg">Intake Receipt Terms &amp; Conditions</h3>
+            <p className="text-xs text-muted-foreground">
+              Printed and included in WhatsApp PDFs for Device Intake Receipts. Supports both English
+              and Malayalam.
+            </p>
+            <label className="grid gap-1.5">
+              <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                Terms &amp; Conditions (English)
+              </span>
+              <textarea
+                value={intakeTermsEn}
+                onChange={(e) => setIntakeTermsEn(e.target.value)}
+                rows={6}
+                placeholder="Enter English terms and conditions..."
+                className="rounded-md border border-border bg-background px-3 py-2 text-xs leading-relaxed outline-none focus:border-ink"
+              />
+            </label>
+            <label className="grid gap-1.5">
+              <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                Terms &amp; Conditions (Malayalam / മലയാളം)
+              </span>
+              <textarea
+                value={intakeTermsMl}
+                onChange={(e) => setIntakeTermsMl(e.target.value)}
+                rows={3}
+                placeholder="മലയാളം നിബന്ധനകൾ ഇവിടെ നൽകുക..."
+                className="rounded-md border border-border bg-background px-3 py-2 text-xs leading-relaxed outline-none focus:border-ink"
+              />
+            </label>
           </div>
 
           <div className="pt-2 border-t border-border flex justify-end">

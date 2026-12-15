@@ -262,8 +262,21 @@ export interface ShopSettings {
   waAutoNotifyCustomer?: boolean;
   waAutoNotifyTech?: boolean;
   waAutoSendIntake?: boolean;
+  intakeTermsEn?: string;
+  intakeTermsMl?: string;
   updatedAt?: string;
 }
+
+export const DEFAULT_INTAKE_TERMS_EN = `1. We are not responsible if you are not taking back your mobile within one month from the date of receipt.
+2. Please bring this receipt when you come to collect the equipment.
+3. We are not responsible for the delay due to the non-availability of spares.
+4. We are not responsible for any complaint if the handset is not collected within one month from the date of receipt.
+5. We are not responsible for any damage due to abnormal reasons at the time of repairing or model number changes during upgradation.
+6. We cannot give guarantee for any electronic components replaced.
+7. Extra amount will be charged for any additional repairs / services rendered other than those specified above.
+8. Please check the equipment before delivery.`;
+
+export const DEFAULT_INTAKE_TERMS_ML = `സർവ്വീസ് ചെയ്യുവാൻ തരുന്ന ഫോണുകൾ ഒരു മാസത്തിനകം തിരികെ വാങ്ങേണ്ടതാണ്. അല്ലാത്ത പക്ഷം ഉണ്ടാകുന്ന നഷ്ടങ്ങൾക്ക് ഉത്തരവാദിത്വം ഇല്ല.`;
 
 export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   shopName: import.meta.env.VITE_COMPANY_NAME || "E REPAIR INNOVATIVE",
@@ -280,6 +293,8 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   waAutoNotifyCustomer: false,
   waAutoNotifyTech: false,
   waAutoSendIntake: false,
+  intakeTermsEn: DEFAULT_INTAKE_TERMS_EN,
+  intakeTermsMl: DEFAULT_INTAKE_TERMS_ML,
 };
 
 export interface RepairItem {
@@ -1016,6 +1031,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             waAutoNotifyCustomer: Boolean(rawSettings.wa_auto_notify_customer),
             waAutoNotifyTech: Boolean(rawSettings.wa_auto_notify_tech),
             waAutoSendIntake: Boolean(rawSettings.wa_auto_send_intake),
+            intakeTermsEn: rawSettings.intake_terms_en ?? DEFAULT_INTAKE_TERMS_EN,
+            intakeTermsMl: rawSettings.intake_terms_ml ?? DEFAULT_INTAKE_TERMS_ML,
             updatedAt: rawSettings.updated_at ?? undefined,
           }
         : DEFAULT_SHOP_SETTINGS;
@@ -1865,6 +1882,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           patch.waAutoNotifyTech ?? state.shopSettings.waAutoNotifyTech ?? false,
         wa_auto_send_intake:
           patch.waAutoSendIntake ?? state.shopSettings.waAutoSendIntake ?? false,
+        intake_terms_en: patch.intakeTermsEn ?? state.shopSettings.intakeTermsEn ?? null,
+        intake_terms_ml: patch.intakeTermsMl ?? state.shopSettings.intakeTermsMl ?? null,
         updated_at: new Date().toISOString(),
       };
       if (state.shopSettings.id) {
@@ -1872,13 +1891,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           .from("shop_settings")
           .update(payload)
           .eq("id", state.shopSettings.id);
-        if (error && error.message?.includes("wa_")) {
+        if (error && (error.message?.includes("wa_") || error.message?.includes("intake_terms_"))) {
           const {
             wa_gateway_url,
             wa_api_key,
             wa_auto_notify_customer,
             wa_auto_notify_tech,
             wa_auto_send_intake,
+            intake_terms_en,
+            intake_terms_ml,
             ...basePayload
           } = payload;
           const retry = await supabase

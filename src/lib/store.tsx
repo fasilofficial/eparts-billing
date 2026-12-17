@@ -467,7 +467,7 @@ interface StoreCtx extends StoreState {
   deleteIntakeReceipt: (id: string) => Promise<void>;
   getPublicRepairTracking: (repairNumber: string) => Promise<{
     repair: Omit<Repair, "items"> & {
-      items: Omit<RepairItem, "deviceLock" | "internalComponents">[];
+      items: Omit<RepairItem, "deviceLock" | "internalComponents" | "partsCost">[];
     };
     branch?: Branch;
   } | null>;
@@ -2014,7 +2014,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             issueDescription: i.issue_description ?? undefined,
             photos: i.photos ?? [],
             underWarranty: Boolean(i.under_warranty),
-            partsCost: i.parts_cost == null ? undefined : Number(i.parts_cost),
             serviceCost: i.service_cost == null ? undefined : Number(i.service_cost),
             assignedTo: i.assigned_to ?? "Unassigned",
             assignedToId: i.assigned_to_id ?? undefined,

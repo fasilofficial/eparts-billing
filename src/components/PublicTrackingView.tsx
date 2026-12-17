@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 type PublicRepair = Omit<Repair, "items"> & {
-  items: Omit<RepairItem, "deviceLock" | "internalComponents">[];
+  items: Omit<RepairItem, "deviceLock" | "internalComponents" | "partsCost">[];
 };
 
 const statusStepIndex: Record<string, number> = {
@@ -228,11 +228,11 @@ export function PublicTrackingView({ initialNumber }: { initialNumber?: string }
                     </div>
                   )}
 
-                  {((item.serviceCost ?? 0) > 0 || (item.partsCost ?? 0) > 0) && (
+                  {(item.serviceCost ?? 0) > 0 && (
                     <div className="text-xs border-t border-border pt-2 flex justify-between">
-                      <span className="text-muted-foreground">Estimated / Service Total</span>
+                      <span className="text-muted-foreground">Total Amount</span>
                       <span className="font-semibold num">
-                        {fmtMoney((item.serviceCost || 0) + (item.partsCost || 0))}
+                        {fmtMoney(item.serviceCost || 0)}
                       </span>
                     </div>
                   )}

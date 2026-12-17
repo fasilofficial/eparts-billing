@@ -115,13 +115,13 @@ export function buildRepairStatusWhatsAppMessage(
   trackingUrl: string,
 ) {
   const status = item.status || repair.status || "Open";
-  const total = (item.serviceCost || 0) + (item.partsCost || 0);
+  const total = item.serviceCost || 0;
   const lines = [
     `*${shopName}* — Repair Update`,
     `Ticket: *${repair.number}*`,
     `Device: ${item.brand} ${item.item}`.trim(),
     `Status: *${status}*`,
-    total > 0 ? `Estimated / Service Total: ${fmtMoney(total)}` : null,
+    total > 0 ? `Total Amount: ${fmtMoney(total)}` : null,
     item.expectedCompletionDate ? `Expected Delivery: ${fmtDate(item.expectedCompletionDate)}` : null,
     `Track live status: ${trackingUrl}`,
   ];

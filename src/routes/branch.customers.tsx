@@ -2,5 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CustomersPage } from "@/components/CustomersPage";
 
 export const Route = createFileRoute("/branch/customers")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    q: typeof search.q === "string" ? search.q : undefined,
+  }),
   component: () => <CustomersPage mode="branch" />,
 });

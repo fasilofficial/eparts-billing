@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, useEffect, type FormEvent } from "react";
+import { useSearch } from "@tanstack/react-router";
 import { PageHeader } from "@/components/DashboardLayout";
 import { ExportExcelButton } from "@/components/admin/ExportExcelButton";
 import { useStore, fmtDate, fmtMoney, type Customer, type IntakeReceipt } from "@/lib/store";
@@ -53,7 +54,11 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
   const [editing, setEditing] = useState<Customer | null>(null);
   const [intakeCustomer, setIntakeCustomer] = useState<Customer | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState<IntakeReceipt | null>(null);
-  const [query, setQuery] = useState("");
+  const { q } = useSearch({ strict: false }) as { q?: string };
+  const [query, setQuery] = useState(q || "");
+  useEffect(() => {
+    if (q) setQuery(q);
+  }, [q]);
   const [branchFilter, setBranchFilter] = useState(isAdmin ? "all" : defaultBranchId);
 
   // Filters Modal State

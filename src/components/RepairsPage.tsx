@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/DashboardLayout";
 import { useStore, fmtDate, fmtMoney, type Repair, type RepairItem, type IntakeReceipt } from "@/lib/store";
-import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt, Link2, Phone, Lock, PackageCheck, Printer, Smartphone, ArrowRight, MessageCircle } from "lucide-react";
+import { Pencil, Plus, Trash2, Wrench, X, SlidersHorizontal, Receipt, Link2, Phone, Lock, PackageCheck, Printer, Smartphone, ArrowRight, MessageCircle, Eye } from "lucide-react";
 import { PatternLockInput } from "./PatternLockInput";
 import { IntakeReceiptModal } from "./IntakeReceiptModal";
 import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { supabase } from "@/lib/supabase";
 import { ImageLightbox } from "./ImageLightbox";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BulkActionBar } from "@/components/ui/BulkActionBar";
 
@@ -116,6 +116,7 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Repair | null>(null);
+  const [viewing, setViewing] = useState<Repair | null>(null);
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [printingIntake, setPrintingIntake] = useState<IntakeReceipt | null>(null);
   const [convertingIntake, setConvertingIntake] = useState<IntakeReceipt | null>(null);
@@ -670,7 +671,15 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                       </span>
                     </div>
                     <div className="mt-1 text-sm text-muted-foreground">
-                      {repair.customerName} · {branch?.name ?? "Unknown branch"} ·{" "}
+                      <Link
+                        to={isAdmin ? "/admin/customers" : "/branch/customers"}
+                        search={{ q: repair.customerName }}
+                        className="font-semibold text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 transition"
+                        title={`View customer ${repair.customerName}`}
+                      >
+                        {repair.customerName}
+                      </Link>{" "}
+                      · {branch?.name ?? "Unknown branch"} ·{" "}
                       {fmtDate(repair.entryDate || repair.createdAt)}
                     </div>
                   </div>
@@ -738,6 +747,15 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                       title="Create bill for this repair"
                     >
                       <Receipt className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewing(repair)}
+                      className="rounded-md p-1.5 hover:bg-accent text-muted-foreground hover:text-foreground cursor-pointer"
+                      aria-label={`View ${repair.number}`}
+                      title="View repair details"
+                    >
+                      <Eye className="size-3.5" />
                     </button>
                     <button
                       type="button"
@@ -991,6 +1009,228 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
           </div>
         )}
       </div>
+
+      {viewing && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-ink/40 p-4 backdrop-blur-sm"
+          onClick={() => setViewing(null)}
+        >
+          <div
+            className="mx-auto my-6 w-full max-w-3xl rounded-xl border border-border bg-card p-6 shadow-paper space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Repair Ticket
+                  </span>
+                  <span className="rounded-md border border-border px-2 py-0.5 text-[11px] font-medium">
+                    {viewing.status}
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl mt-0.5">{viewing.number}</h2>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  <Link
+                    to={isAdmin ? "/admin/customers" : "/branch/customers"}
+                    search={{ q: viewing.customerName }}
+                    onClick={() => setViewing(null)}
+                    className="font-semibold text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700"
+                  >
+                    {viewing.customerName}
+                  </Link>{" "}
+                  · {branches.find((b) => b.id === viewing.branchId)?.name ?? "Unknown branch"} ·{" "}
+                  {fmtDate(viewing.entryDate || viewing.createdAt)}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewing;
+                    setViewing(null);
+                    setEditing(target);
+                    setOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent cursor-pointer"
+                >
+                  <Pencil className="size-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = viewing.id;
+                    setViewing(null);
+                    navigate({
+                      to: isAdmin ? "/admin/billing" : "/branch/billing",
+                      search: { repairId: id },
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-ink text-paper px-3 py-1.5 text-xs font-medium hover:opacity-90 cursor-pointer"
+                >
+                  <Receipt className="size-3.5" /> Create Bill
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewing(null)}
+                  className="rounded-md p-1.5 hover:bg-accent cursor-pointer"
+                  aria-label="Close"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            </div>
+
+            {(() => {
+              const totalAmt = viewing.items.reduce((s, it) => s + (it.serviceCost || 0), 0);
+              const partsAmt = viewing.items.reduce((s, it) => s + (it.partsCost || 0), 0);
+              const profitAmt = totalAmt - partsAmt;
+              return (
+                <div className="grid grid-cols-3 gap-3 rounded-lg border border-border bg-muted/20 p-3 text-center">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Total Amount
+                    </div>
+                    <div className="num text-base font-bold">{fmtMoney(totalAmt)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Parts Cost
+                    </div>
+                    <div className="num text-base font-semibold text-muted-foreground">
+                      {fmtMoney(partsAmt)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Profit
+                    </div>
+                    <div
+                      className={`num text-base font-bold ${
+                        profitAmt >= 0 ? "text-emerald-600" : "text-destructive"
+                      }`}
+                    >
+                      {fmtMoney(profitAmt)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="space-y-3">
+              {viewing.items.map((item, idx) => (
+                <div
+                  key={item.id ?? idx}
+                  className="rounded-lg border border-border bg-background p-4 space-y-2.5 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold">
+                        {item.brand} {item.item} ×{item.quantity}
+                      </span>
+                      <span
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                          itemStatusColors[item.status || "Open"] ||
+                          "bg-muted text-muted-foreground border-border"
+                        }`}
+                      >
+                        {item.status || "Open"}
+                      </span>
+                      {item.underWarranty && (
+                        <span className="rounded bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                          Under Warranty
+                        </span>
+                      )}
+                    </div>
+                    <span className="num font-semibold">{fmtMoney(item.serviceCost || 0)}</span>
+                  </div>
+
+                  <div className="grid gap-1.5 text-xs text-muted-foreground sm:grid-cols-2">
+                    <div>
+                      Technician: <span className="text-foreground">{item.assignedTo || "Unassigned"}</span>
+                    </div>
+                    {item.collectedBy && (
+                      <div>
+                        Collected By: <span className="text-foreground">{item.collectedBy}</span>
+                      </div>
+                    )}
+                    {item.serialNumber && (
+                      <div>
+                        Serial / IMEI: <span className="text-foreground font-mono">{item.serialNumber}</span>
+                      </div>
+                    )}
+                    {item.expectedCompletionDate && (
+                      <div>
+                        Expected Completion:{" "}
+                        <span className="text-foreground">{fmtDate(item.expectedCompletionDate)}</span>
+                      </div>
+                    )}
+                    {item.deviceLock && (
+                      <div>
+                        Device Lock: <span className="text-foreground font-mono">{item.deviceLock}</span>
+                      </div>
+                    )}
+                    {item.accessories && item.accessories.length > 0 && (
+                      <div>
+                        Accessories:{" "}
+                        <span className="text-foreground">{item.accessories.join(", ")}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {item.issues.length > 0 && (
+                    <div className="text-xs">
+                      <span className="text-muted-foreground">Issues: </span>
+                      <span>{item.issues.join(", ")}</span>
+                    </div>
+                  )}
+
+                  {item.issueDescription && (
+                    <div className="text-xs text-muted-foreground whitespace-pre-line">
+                      {item.issueDescription}
+                    </div>
+                  )}
+
+                  {item.internalComponents && item.internalComponents.length > 0 && (
+                    <div className="text-xs text-muted-foreground">
+                      Internal Components:{" "}
+                      {item.internalComponents
+                        .map((c) => `${c.name} (${fmtMoney(c.cost)})`)
+                        .join(", ")}
+                    </div>
+                  )}
+
+                  {item.photos && item.photos.some((p) => p.startsWith("http")) && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {item.photos
+                        .filter((p) => p.startsWith("http"))
+                        .map((url, pIdx) => (
+                          <button
+                            key={pIdx}
+                            type="button"
+                            onClick={() => {
+                              const urls = viewing.items
+                                .flatMap((it) => it.photos)
+                                .filter((p) => p.startsWith("http"));
+                              setLightbox({
+                                isOpen: true,
+                                photos: urls,
+                                currentIndex: Math.max(0, urls.indexOf(url)),
+                              });
+                            }}
+                            className="size-14 rounded-md border border-border overflow-hidden bg-muted hover:opacity-80"
+                          >
+                            <img src={url} alt="" className="size-full object-cover" />
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {open && (
         <RepairDialog

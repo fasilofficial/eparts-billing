@@ -4,6 +4,7 @@ import { CustomersPage } from "@/components/CustomersPage";
 export const Route = createFileRoute("/admin/customers")({
   validateSearch: (search: Record<string, unknown>) => ({
     q: typeof search.q === "string" ? search.q : undefined,
+    customerId: typeof search.customerId === "string" ? search.customerId : undefined,
   }),
   component: () => <CustomersPage mode="admin" />,
 });

@@ -673,7 +673,11 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                     <div className="mt-1 text-sm text-muted-foreground">
                       <Link
                         to={isAdmin ? "/admin/customers" : "/branch/customers"}
-                        search={{ q: repair.customerName }}
+                        search={
+                          repair.customerId
+                            ? { customerId: repair.customerId }
+                            : { q: repair.customerName }
+                        }
                         className="font-semibold text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 transition"
                         title={`View customer ${repair.customerName}`}
                       >
@@ -1033,7 +1037,11 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                 <div className="mt-1 text-xs text-muted-foreground">
                   <Link
                     to={isAdmin ? "/admin/customers" : "/branch/customers"}
-                    search={{ q: viewing.customerName }}
+                    search={
+                      viewing.customerId
+                        ? { customerId: viewing.customerId }
+                        : { q: viewing.customerName }
+                    }
                     onClick={() => setViewing(null)}
                     className="font-semibold text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700"
                   >

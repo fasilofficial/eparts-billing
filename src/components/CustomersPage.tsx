@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, type FormEvent } from "react";
-import { useSearch } from "@tanstack/react-router";
+import { useSearch, useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/DashboardLayout";
 import { ExportExcelButton } from "@/components/admin/ExportExcelButton";
 import { useStore, fmtDate, fmtMoney, type Customer, type IntakeReceipt } from "@/lib/store";
@@ -54,7 +54,11 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
   const [editing, setEditing] = useState<Customer | null>(null);
   const [intakeCustomer, setIntakeCustomer] = useState<Customer | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState<IntakeReceipt | null>(null);
-  const { q } = useSearch({ strict: false }) as { q?: string };
+  const navigate = useNavigate();
+  const { q, customerId: searchCustomerId } = useSearch({ strict: false }) as {
+    q?: string;
+    customerId?: string;
+  };
   const [query, setQuery] = useState(q || "");
   useEffect(() => {
     if (q) setQuery(q);
@@ -78,6 +82,7 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
   const scopedCustomers = useMemo(
     () =>
       customers.filter((customer) => {
+        if (searchCustomerId) return customer.id === searchCustomerId;
         if (!isAdmin && customer.branchId !== session?.branchId) return false;
         if (isAdmin && branchFilter !== "all" && customer.branchId !== branchFilter) return false;
 
@@ -234,6 +239,20 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
       />
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        {searchCustomerId && (
+          <button
+            type="button"
+            onClick={() =>
+              navigate({
+                to: isAdmin ? "/admin/customers" : "/branch/customers",
+                search: {},
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-md border border-blue-300 bg-blue-50 dark:bg-blue-950/30 px-3 py-2 text-xs font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition cursor-pointer shrink-0"
+          >
+            Showing exact customer <X className="size-3.5" /> Show all
+          </button>
+        )}
         <div className="flex w-full max-w-md gap-2">
           <input
             placeholder="Search customers..."

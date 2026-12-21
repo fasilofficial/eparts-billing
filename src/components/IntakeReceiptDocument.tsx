@@ -141,6 +141,12 @@ export function IntakeReceiptDocument({
                 <span>{receipt.serialNumber}</span>
               </div>
             )}
+            {receipt.issues && receipt.issues.length > 0 && (
+              <div>
+                <span className="text-neutral-600">Issues: </span>
+                <span>{receipt.issues.join(", ")}</span>
+              </div>
+            )}
             {receipt.accessories.length > 0 && (
               <div>
                 <span className="text-neutral-600">Accessories: </span>
@@ -250,6 +256,12 @@ export function IntakeReceiptDocument({
                   <span className="text-neutral-500">Serial / IMEI: </span>
                   <span className="font-medium">{receipt.serialNumber || "—"}</span>
                 </div>
+                {receipt.issues && receipt.issues.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <span className="text-neutral-500">Reported Issues: </span>
+                    <span className="font-medium">{receipt.issues.join(", ")}</span>
+                  </div>
+                )}
                 <div className="sm:col-span-2">
                   <span className="text-neutral-500">Accessories Received: </span>
                   <span className="font-medium">

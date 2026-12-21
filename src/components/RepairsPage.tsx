@@ -18,23 +18,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BulkActionBar } from "@/components/ui/BulkActionBar";
 
-const defaultIssues = [
-  "Screen Broken",
-  "Battery Issue",
-  "Charging Problem",
-  "Water Damage",
-  "Phone Not Turning On",
-  "Touchscreen Not Working",
-  "Camera Issue",
-  "Speaker Issue",
-  "Microphone Issue",
-  "Overheating",
-  "Network / SIM Issue",
-  "Software Issue",
-  "Back Glass Broken",
-  "Button Issue",
-  "Other",
-];
+import { DEFAULT_REPAIR_ISSUES, WARRANTY_OPTIONS } from "@/lib/repair-options";
+
+const defaultIssues = DEFAULT_REPAIR_ISSUES;
 
 const accessoryOptions = ["Battery", "Case", "SIM", "SD card", "Charger", "Other"];
 
@@ -80,6 +66,7 @@ const emptyItem = (): DraftItem => ({
   issueDescription: "",
   photos: [],
   underWarranty: false,
+  warrantyPeriod: "No Warranty",
   partsCost: undefined,
   serviceCost: undefined,
   assignedTo: "Unassigned",
@@ -1146,7 +1133,9 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                       </span>
                       {item.underWarranty && (
                         <span className="rounded bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                          Under Warranty
+                          {item.warrantyPeriod && item.warrantyPeriod !== "No Warranty"
+                            ? `Warranty: ${item.warrantyPeriod}`
+                            : "Under Warranty"}
                         </span>
                       )}
                     </div>
@@ -1263,7 +1252,7 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                       item: convertingIntake.deviceModel,
                       quantity: 1,
                       serialNumber: convertingIntake.serialNumber,
-                      issues: [],
+                      issues: convertingIntake.issues ?? [],
                       issueDescription: convertingIntake.conditionNotes,
                       photos: [],
                       underWarranty: false,
@@ -1789,15 +1778,30 @@ function RepairDialog({
                   />
                 </div>
 
-                <div className="mt-3 flex items-center">
-                  <label className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm cursor-pointer hover:bg-accent/40 transition">
-                    <input
-                      type="checkbox"
-                      checked={item.underWarranty}
-                      onChange={(e) => updateItem(index, { underWarranty: e.target.checked })}
-                      className="size-4 rounded border-border"
-                    />
-                    Under warranty
+                <div className="mt-3">
+                  <label className="grid gap-1.5 max-w-xs">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Warranty
+                    </span>
+                    <select
+                      value={
+                        item.warrantyPeriod || (item.underWarranty ? "1 Month" : "No Warranty")
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        updateItem(index, {
+                          warrantyPeriod: val,
+                          underWarranty: val !== "No Warranty",
+                        });
+                      }}
+                      className="rounded-md border border-border bg-card px-3 py-2 text-sm outline-none focus:border-ink"
+                    >
+                      {WARRANTY_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                 </div>
 

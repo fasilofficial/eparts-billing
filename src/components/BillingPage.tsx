@@ -119,7 +119,11 @@ export function BillingPage({ mode }: { mode: "admin" | "branch" }) {
       taxPercent: 0,
       discountType: "%" as const,
       discountValue: 0,
-      warranty: item.underWarranty ? "Under Warranty" : "",
+      warranty: item.underWarranty
+        ? item.warrantyPeriod && item.warrantyPeriod !== "No Warranty"
+          ? `${item.warrantyPeriod} Warranty`
+          : "Under Warranty"
+        : "",
     }));
     setItems(repairLineItems);
     // eslint-disable-next-line react-hooks/exhaustive-deps

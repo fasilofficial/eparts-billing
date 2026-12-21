@@ -1,9 +1,10 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { X, MessageCircle, Printer } from "lucide-react";
+import { X, MessageCircle, Printer, Plus } from "lucide-react";
 import { useStore, type Customer, type IntakeReceipt } from "@/lib/store";
 import { sendWhatsAppDocument } from "@/lib/whatsapp";
 import { generateIntakeReceiptPdfBase64 } from "@/lib/pdf";
+import { DEFAULT_REPAIR_ISSUES } from "@/lib/repair-options";
 import { PatternLockInput } from "./PatternLockInput";
 
 const accessoryOptions = ["Battery", "Case", "SIM", "SD card", "Charger", "Other"];
@@ -30,6 +31,8 @@ export function IntakeReceiptModal({
   const [deviceModel, setDeviceModel] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
   const [conditionNotes, setConditionNotes] = useState("");
+  const [issues, setIssues] = useState<string[]>([]);
+  const [draftIssue, setDraftIssue] = useState("");
   const [accessories, setAccessories] = useState<string[]>([]);
   const [deviceLock, setDeviceLock] = useState("");
   const [collectedBy, setCollectedBy] = useState("");
@@ -87,6 +90,7 @@ export function IntakeReceiptModal({
         deviceModel: deviceModel.trim(),
         serialNumber: serialNumber.trim() || undefined,
         conditionNotes: conditionNotes.trim() || undefined,
+        issues,
         accessories,
         deviceLock: deviceLock || undefined,
         collectedBy: collectedBy || undefined,
@@ -278,6 +282,62 @@ export function IntakeReceiptModal({
                 ))}
               </select>
             </label>
+          </div>
+
+          <div className="grid gap-2">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground">
+              Reported Issues
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {Array.from(new Set([...DEFAULT_REPAIR_ISSUES, ...issues])).map((iss) => {
+                const active = issues.includes(iss);
+                return (
+                  <button
+                    key={iss}
+                    type="button"
+                    onClick={() =>
+                      setIssues((prev) =>
+                        active ? prev.filter((x) => x !== iss) : [...prev, iss],
+                      )
+                    }
+                    className={`rounded-md border px-2.5 py-1 text-xs transition ${
+                      active
+                        ? "bg-ink text-paper border-ink"
+                        : "bg-card text-muted-foreground border-border hover:bg-accent"
+                    }`}
+                  >
+                    {iss}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={draftIssue}
+                onChange={(e) => setDraftIssue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const v = draftIssue.trim();
+                    if (v && !issues.includes(v)) setIssues((prev) => [...prev, v]);
+                    setDraftIssue("");
+                  }
+                }}
+                placeholder="Add custom issue..."
+                className="flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs outline-none focus:border-ink"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const v = draftIssue.trim();
+                  if (v && !issues.includes(v)) setIssues((prev) => [...prev, v]);
+                  setDraftIssue("");
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs hover:bg-accent"
+              >
+                <Plus className="size-3.5" /> Add
+              </button>
+            </div>
           </div>
 
           <div className="grid gap-1.5">

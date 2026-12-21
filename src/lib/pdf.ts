@@ -171,6 +171,11 @@ export function generateIntakeReceiptPdfBase64(
   y += 6;
 
   doc.setFontSize(9);
+  if (receipt.issues && receipt.issues.length > 0) {
+    const wrappedIssues = doc.splitTextToSize(`Reported Issues: ${receipt.issues.join(", ")}`, 165);
+    doc.text(wrappedIssues, 20, y);
+    y += wrappedIssues.length * 4.5 + 2;
+  }
   doc.text(
     `Accessories Received: ${receipt.accessories.length > 0 ? receipt.accessories.join(", ") : "None"}`,
     20,

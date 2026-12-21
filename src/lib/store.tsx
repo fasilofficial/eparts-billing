@@ -308,6 +308,7 @@ export interface RepairItem {
   issueDescription?: string;
   photos: string[];
   underWarranty: boolean;
+  warrantyPeriod?: string;
   partsCost?: number;
   serviceCost?: number;
   assignedTo: string;
@@ -343,6 +344,7 @@ export interface IntakeReceipt {
   deviceModel: string;
   serialNumber?: string;
   conditionNotes?: string;
+  issues?: string[];
   accessories: string[];
   deviceLock?: string;
   collectedBy?: string;
@@ -542,6 +544,7 @@ const repairItemsToDb = (
       obj.accessories = item.accessories ?? [];
       obj.collected_by = item.collectedBy || null;
       obj.internal_components = item.internalComponents ?? [];
+      obj.warranty_period = item.warrantyPeriod || null;
     }
     return obj;
   });
@@ -848,6 +851,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           issueDescription: i.issue_description ?? undefined,
           photos: i.photos ?? [],
           underWarranty: Boolean(i.under_warranty),
+          warrantyPeriod: i.warranty_period ?? undefined,
           partsCost: i.parts_cost == null ? undefined : Number(i.parts_cost),
           serviceCost: i.service_cost == null ? undefined : Number(i.service_cost),
           assignedTo: i.assigned_to ?? "Unassigned",
@@ -1050,6 +1054,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         deviceModel: r.device_model,
         serialNumber: r.serial_number ?? undefined,
         conditionNotes: r.condition_notes ?? undefined,
+        issues: Array.isArray(r.issues) ? r.issues : [],
         accessories: Array.isArray(r.accessories) ? r.accessories : [],
         deviceLock: r.device_lock ?? undefined,
         collectedBy: r.collected_by ?? undefined,
@@ -1925,28 +1930,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return max;
       }, 1000);
       const number = `INT-${maxNum + 1}`;
-      const { data, error } = await supabase
+      const insertPayload: Record<string, any> = {
+        number,
+        branch_id: r.branchId,
+        customer_id: r.customerId || null,
+        customer_name: r.customerName,
+        customer_phone: r.customerPhone || null,
+        device_brand: r.deviceBrand || null,
+        device_model: r.deviceModel,
+        serial_number: r.serialNumber || null,
+        condition_notes: r.conditionNotes || null,
+        issues: r.issues ?? [],
+        accessories: r.accessories ?? [],
+        device_lock: r.deviceLock || null,
+        collected_by: r.collectedBy || null,
+        received_at: r.receivedAt || new Date().toISOString(),
+        status: "Pending Inspection",
+      };
+      let { data, error } = await supabase
         .from("intake_receipts")
-        .insert([
-          {
-            number,
-            branch_id: r.branchId,
-            customer_id: r.customerId || null,
-            customer_name: r.customerName,
-            customer_phone: r.customerPhone || null,
-            device_brand: r.deviceBrand || null,
-            device_model: r.deviceModel,
-            serial_number: r.serialNumber || null,
-            condition_notes: r.conditionNotes || null,
-            accessories: r.accessories ?? [],
-            device_lock: r.deviceLock || null,
-            collected_by: r.collectedBy || null,
-            received_at: r.receivedAt || new Date().toISOString(),
-            status: "Pending Inspection",
-          },
-        ])
+        .insert([insertPayload])
         .select()
         .single();
+      if (error && error.message?.includes("issues")) {
+        const { issues: _ignored, ...fallbackPayload } = insertPayload;
+        const retry = await supabase
+          .from("intake_receipts")
+          .insert([fallbackPayload])
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
       if (error) throw new Error(error.message);
       await refreshData();
       return {
@@ -1960,6 +1975,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         deviceModel: data.device_model,
         serialNumber: data.serial_number ?? undefined,
         conditionNotes: data.condition_notes ?? undefined,
+        issues: Array.isArray(data.issues) ? data.issues : [],
         accessories: Array.isArray(data.accessories) ? data.accessories : [],
         deviceLock: data.device_lock ?? undefined,
         collectedBy: data.collected_by ?? undefined,
@@ -2014,6 +2030,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             issueDescription: i.issue_description ?? undefined,
             photos: i.photos ?? [],
             underWarranty: Boolean(i.under_warranty),
+            warrantyPeriod: i.warranty_period ?? undefined,
             serviceCost: i.service_cost == null ? undefined : Number(i.service_cost),
             assignedTo: i.assigned_to ?? "Unassigned",
             assignedToId: i.assigned_to_id ?? undefined,

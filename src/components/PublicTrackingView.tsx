@@ -210,7 +210,9 @@ export function PublicTrackingView({ initialNumber }: { initialNumber?: string }
                     {item.underWarranty && (
                       <div className="flex items-center gap-1.5 text-emerald-600">
                         <ShieldCheck className="size-3.5" />
-                        Under Warranty
+                        {item.warrantyPeriod && item.warrantyPeriod !== "No Warranty"
+                          ? `Warranty: ${item.warrantyPeriod}`
+                          : "Under Warranty"}
                       </div>
                     )}
                     {item.accessories && item.accessories.length > 0 && (

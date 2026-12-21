@@ -19,6 +19,7 @@ import { IntakeReceiptModal } from "./IntakeReceiptModal";
 import { IntakeReceiptPrintModal } from "./IntakeReceiptDocument";
 import { sendWhatsAppDocument } from "@/lib/whatsapp";
 import { generateIntakeReceiptPdfBase64 } from "@/lib/pdf";
+import { DEFAULT_REPAIR_ISSUES } from "@/lib/repair-options";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ConfirmProvider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -494,6 +495,7 @@ export function CustomersPage({ mode }: { mode: "admin" | "branch" }) {
                       deviceBrand: intakeDraft.deviceBrand.trim() || undefined,
                       deviceModel: intakeDraft.deviceModel.trim(),
                       conditionNotes: intakeDraft.conditionNotes.trim() || undefined,
+                      issues: intakeDraft.issues,
                       accessories: [],
                       receivedAt: new Date().toISOString(),
                     });
@@ -780,6 +782,7 @@ function CustomerDialog({
       deviceBrand: string;
       deviceModel: string;
       conditionNotes: string;
+      issues: string[];
       sendWhatsApp: boolean;
       skipPrint: boolean;
     },
@@ -790,6 +793,7 @@ function CustomerDialog({
   const [intakeBrand, setIntakeBrand] = useState("");
   const [intakeModel, setIntakeModel] = useState("");
   const [intakeNote, setIntakeNote] = useState("");
+  const [intakeIssues, setIntakeIssues] = useState<string[]>([]);
   const [intakeSendWa, setIntakeSendWa] = useState(true);
   const [intakeSkipPrint, setIntakeSkipPrint] = useState(
     Boolean(shopSettings.waGatewayUrl && shopSettings.waAutoSendIntake),
@@ -844,6 +848,7 @@ function CustomerDialog({
             deviceBrand: intakeBrand,
             deviceModel: intakeModel,
             conditionNotes: intakeNote,
+            issues: intakeIssues,
             sendWhatsApp: intakeSendWa,
             skipPrint: intakeSkipPrint,
           }
@@ -1051,6 +1056,34 @@ function CustomerDialog({
                     value={intakeNote}
                     onChange={setIntakeNote}
                   />
+                  <div className="grid gap-1.5">
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Reported Issues
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DEFAULT_REPAIR_ISSUES.map((iss) => {
+                        const active = intakeIssues.includes(iss);
+                        return (
+                          <button
+                            key={iss}
+                            type="button"
+                            onClick={() =>
+                              setIntakeIssues((prev) =>
+                                active ? prev.filter((x) => x !== iss) : [...prev, iss],
+                              )
+                            }
+                            className={`rounded-md border px-2 py-0.5 text-[11px] transition ${
+                              active
+                                ? "bg-ink text-paper border-ink"
+                                : "bg-card text-muted-foreground border-border hover:bg-accent"
+                            }`}
+                          >
+                            {iss}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <div className="flex flex-wrap gap-4 text-xs">
                     <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input

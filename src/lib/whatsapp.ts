@@ -100,6 +100,7 @@ export function buildIntakeWhatsAppMessage(receipt: IntakeReceipt, shopName: str
     `Customer: ${receipt.customerName}`,
     `Device: ${device}`,
     receipt.serialNumber ? `IMEI/SN: ${receipt.serialNumber}` : null,
+    receipt.issues && receipt.issues.length > 0 ? `Issues: ${receipt.issues.join(", ")}` : null,
     receipt.accessories.length > 0 ? `Accessories: ${receipt.accessories.join(", ")}` : null,
     receipt.conditionNotes ? `Note: ${receipt.conditionNotes}` : null,
     "",
@@ -107,6 +108,8 @@ export function buildIntakeWhatsAppMessage(receipt: IntakeReceipt, shopName: str
   ];
   return lines.filter((l) => l !== null).join("\n");
 }
+
+const GOOGLE_REVIEW_URL = "https://maps.app.goo.gl/Tjz98nxhc8TQgH3K6";
 
 export function buildRepairStatusWhatsAppMessage(
   repair: Repair,
@@ -124,6 +127,9 @@ export function buildRepairStatusWhatsAppMessage(
     total > 0 ? `Total Amount: ${fmtMoney(total)}` : null,
     item.expectedCompletionDate ? `Expected Delivery: ${fmtDate(item.expectedCompletionDate)}` : null,
     `Track live status: ${trackingUrl}`,
+    status === "Delivered"
+      ? `\nThank you for choosing ${shopName}! Please share your feedback with a quick review: ${GOOGLE_REVIEW_URL}`
+      : null,
   ];
   return lines.filter((l) => l !== null).join("\n");
 }

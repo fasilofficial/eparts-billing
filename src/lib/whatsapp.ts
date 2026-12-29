@@ -109,7 +109,7 @@ export function buildIntakeWhatsAppMessage(receipt: IntakeReceipt, shopName: str
   return lines.filter((l) => l !== null).join("\n");
 }
 
-const GOOGLE_REVIEW_URL = "https://maps.app.goo.gl/Tjz98nxhc8TQgH3K6";
+const GOOGLE_REVIEW_URL = "https://trazi.store/cps/tha-03/";
 
 export function buildRepairStatusWhatsAppMessage(
   repair: Repair,

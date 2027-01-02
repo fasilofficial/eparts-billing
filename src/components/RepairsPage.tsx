@@ -875,7 +875,9 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                                       );
                                       sendWhatsAppMessage(shopSettings, cust.phone, msg)
                                         .then(() => toast.success(`Customer notified on WhatsApp`))
-                                        .catch(() => {});
+                                        .catch((err: any) =>
+                                          toast.error(err?.message || "Customer WhatsApp notification failed"),
+                                        );
                                     }
                                   }
                                 } catch (e: any) {
@@ -1276,6 +1278,55 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
               if (editing) {
                 await updateRepair(editing.id, data);
                 toast.success("Repair updated");
+                if (shopSettings.waGatewayUrl) {
+                  const cust = customers.find((c) => c.id === data.customerId);
+                  for (let idx = 0; idx < data.items.length; idx++) {
+                    const nextItem = data.items[idx];
+                    const prevItem = editing.items[idx];
+                    const nextSt = nextItem.status || "Open";
+                    const prevSt = prevItem?.status || "Open";
+                    if (
+                      shopSettings.waAutoNotifyCustomer &&
+                      nextSt !== prevSt &&
+                      (nextSt === "Ready" || nextSt === "Delivered") &&
+                      cust?.phone
+                    ) {
+                      const trackUrl = `${window.location.origin}/track/${encodeURIComponent(editing.number)}`;
+                      const msg = buildRepairStatusWhatsAppMessage(
+                        { ...editing, ...data },
+                        nextItem,
+                        shopSettings.shopName,
+                        trackUrl,
+                      );
+                      sendWhatsAppMessage(shopSettings, cust.phone, msg)
+                        .then(() => toast.success("Customer notified on WhatsApp"))
+                        .catch((err: any) =>
+                          toast.error(err?.message || "Customer WhatsApp notification failed"),
+                        );
+                    }
+                    if (
+                      shopSettings.waAutoNotifyTech &&
+                      nextItem.assignedTo &&
+                      nextItem.assignedTo !== "Unassigned" &&
+                      nextItem.assignedTo !== prevItem?.assignedTo
+                    ) {
+                      const tech = staff.find(
+                        (s) => s.id === nextItem.assignedToId || s.name === nextItem.assignedTo,
+                      );
+                      if (tech?.phone) {
+                        const msg = buildTechnicianJobWhatsAppMessage(
+                          { ...editing, ...data },
+                          nextItem,
+                          nextItem.assignedTo,
+                          shopSettings.shopName,
+                        );
+                        sendWhatsAppMessage(shopSettings, tech.phone, msg).catch((err: any) =>
+                          toast.error(err?.message || "Technician WhatsApp notification failed"),
+                        );
+                      }
+                    }
+                  }
+                }
               } else {
                 const created = await addRepair(data);
                 if (convertingIntake && created) {
@@ -1297,7 +1348,9 @@ export function RepairsPage({ mode }: { mode: "admin" | "branch" }) {
                         item.assignedTo,
                         shopSettings.shopName,
                       );
-                      sendWhatsAppMessage(shopSettings, tech.phone, msg).catch(() => {});
+                      sendWhatsAppMessage(shopSettings, tech.phone, msg).catch((err: any) =>
+                        toast.error(err?.message || "Technician WhatsApp notification failed"),
+                      );
                     }
                   }
                 }
